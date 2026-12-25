@@ -1,0 +1,239 @@
+name: release
+
+# Tag push (vX.Y.Z): the run is named after the tagged commit's title, e.g. "v0.0.1: ...".
+# Manual run, to publish a tag again: "vX.Y.Z: manual publish".
+run-name: "${{ github.event_name == 'workflow_dispatch' && format('v{0}: manual publish', inputs.version) || '' }}"
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to publish (without v), e.g. 0.0.1"
+        required: true
+
+permissions:
+  contents: read
+
+env:
+  VERSION: ${{ github.event_name == 'workflow_dispatch' && inputs.version || github.ref_name }}
+  REF: ${{ github.event_name == 'workflow_dispatch' && format('refs/tags/v{0}', inputs.version) || github.ref }}
+
+jobs:
+  test:
+    if: github.repository == 'bayramkotan/subnetz'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.REF }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: wasm32-unknown-unknown
+      - name: Qt runtime libraries
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libfontconfig1 libdbus-1-3
+      - name: Version matches the tag
+        run: |
+          V="${VERSION#v}"
+          grep -q "^version = \"$V\"" Cargo.toml
+          grep -q "^version = \"$V\"" pyproject.toml
+          grep -q "__version__ = \"$V\"" src/subnetz/__init__.py
+          grep -q "\"version\": \"$V\"" package.json
+      - name: Engine
+        run: cargo test --locked
+      - name: WebAssembly and Node
+        run: npm run build && npm test
+      - name: Desktop app
+        env:
+          QT_QPA_PLATFORM: offscreen
+        run: |
+          pip install ".[dev]"
+          python -m pytest -q
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wasm
+          path: js/subnetz.wasm
+
+  wheels:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: ubuntu-latest
+            targets: x86_64-unknown-linux-gnu,aarch64-unknown-linux-gnu
+          - os: windows-latest
+            targets: x86_64-pc-windows-msvc
+          - os: macos-latest
+            targets: x86_64-apple-darwin,aarch64-apple-darwin
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.REF }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: ${{ matrix.targets }}
+      - name: Build wheels
+        shell: bash
+        run: |
+          pip install "maturin[zig]>=1.7,<2"
+          case "$RUNNER_OS" in
+            Linux)
+              maturin build --release --locked --zig --compatibility manylinux2014 --target x86_64-unknown-linux-gnu --out wheels
+              maturin build --release --locked --zig --compatibility manylinux2014 --target aarch64-unknown-linux-gnu --out wheels
+              maturin sdist --out wheels ;;
+            macOS) maturin build --release --locked --target universal2-apple-darwin --out wheels ;;
+            Windows) maturin build --release --locked --out wheels ;;
+          esac
+      - uses: actions/upload-artifact@v7
+        with:
+          name: wheels-${{ runner.os }}
+          path: wheels/*
+          if-no-files-found: error
+
+  portable:
+    needs: test
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-22.04, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.REF }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Qt runtime libraries
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y libegl1 libgl1 libxkbcommon0 libxkbcommon-x11-0 libfontconfig1 libdbus-1-3 libxcb-cursor0
+      - name: Build
+        shell: bash
+        run: |
+          pip install . pyinstaller pillow
+          python packaging/build.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: portable-${{ runner.os }}
+          path: |
+            dist/*.zip
+            dist/*.tar.gz
+          if-no-files-found: error
+
+  github-release:
+    needs: portable
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.REF }}
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: portable-*
+          path: assets
+          merge-multiple: true
+      - name: Create or update the GitHub release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          V="v${VERSION#v}"
+          # checkout leaves a plain copy of the tag; the notes live in the annotated one
+          git fetch --force origin "refs/tags/$V:refs/tags/$V"
+          if gh release view "$V" >/dev/null 2>&1; then
+            gh release upload "$V" assets/* --clobber
+          else
+            gh release create "$V" assets/* --title "$(git tag -l --format='%(contents:subject)' "$V")" --notes-from-tag --verify-tag
+          fi
+
+  pypi:
+    needs: wheels
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write          # PyPI Trusted Publishing: no token
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          pattern: wheels-*
+          path: dist
+          merge-multiple: true
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          skip-existing: true
+
+  npm:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write          # npm Trusted Publishing: no token, no OTP
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.REF }}
+      # no registry-url: it would write a placeholder token, and npm must use OIDC only
+      - uses: actions/setup-node@v5
+        with:
+          node-version: "24"
+      - uses: actions/download-artifact@v8
+        with:
+          name: wasm
+          path: js
+      - name: Publish to npm
+        run: |
+          V="${VERSION#v}"
+          # The first version is published once by hand; the trust is created right after it.
+          if npm view "subnetz@$V" version 2>/dev/null | grep -qx "$V"; then
+            echo "subnetz $V is already on npm"
+          else
+            npm install -g npm@latest
+            npm publish --access public
+          fi
+
+  crates:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write          # crates.io Trusted Publishing: no stored token
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: ${{ env.REF }}
+      - uses: dtolnay/rust-toolchain@stable
+      # The first version is published once by hand; crates.io accepts a trusted publisher only after that.
+      - name: Is this version already on crates.io?
+        id: there
+        run: |
+          V="${VERSION#v}"
+          if curl -sf -A "subnetz-release" "https://crates.io/api/v1/crates/subnetz/$V" >/dev/null; then
+            echo "subnetz $V is already on crates.io"
+            echo "yes=true" >> "$GITHUB_OUTPUT"
+          fi
+      - uses: rust-lang/crates-io-auth-action@v1
+        id: auth
+        if: steps.there.outputs.yes != 'true'
+      - name: Publish to crates.io
+        if: steps.there.outputs.yes != 'true'
+        env:
+          CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
+        run: cargo publish --locked

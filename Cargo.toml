@@ -1,0 +1,36 @@
+[package]
+name = "subnetz"
+version = "0.0.1"
+edition = "2021"
+rust-version = "1.87"
+description = "IPv4 addressing and subnetting engine that explains itself: inspect, split, VLSM, summarise, route lookup, lessons and practice"
+license = "MIT"
+authors = ["Bayram Kotan"]
+repository = "https://github.com/bayramkotan/subnetz"
+readme = "README.md"
+keywords = ["ipv4", "subnet", "cidr", "vlsm", "networking"]
+categories = ["network-programming", "command-line-utilities", "wasm"]
+include = ["/Cargo.toml", "/Cargo.lock", "/README.md", "/LICENSE", "/rust/**", "/content/**"]
+
+[lib]
+name = "subnetz"
+path = "rust/lib.rs"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "subnetz"
+path = "rust/main.rs"
+doc = false
+
+[features]
+python = ["dep:pyo3"]
+
+[dependencies]
+serde_json = "1"
+pyo3 = { version = "0.30", features = ["abi3-py310", "extension-module"], optional = true }
+
+[profile.release]
+opt-level = "s"
+lto = true
+codegen-units = 1
+strip = true

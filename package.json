@@ -1,0 +1,23 @@
+{
+  "name": "subnetz",
+  "version": "0.0.1",
+  "description": "IPv4 addressing and subnetting engine that explains itself: inspect, split, VLSM, summarise, route lookup, lessons and practice. Command line, Node and browser.",
+  "type": "module",
+  "main": "js/index.js",
+  "types": "js/index.d.ts",
+  "exports": {
+    ".": { "types": "./js/index.d.ts", "browser": "./js/browser.js", "default": "./js/index.js" },
+    "./browser": { "types": "./js/browser.d.ts", "default": "./js/browser.js" },
+    "./subnetz.wasm": "./js/subnetz.wasm"
+  },
+  "bin": { "subnetz": "js/cli.js" },
+  "files": ["js/index.js", "js/index.d.ts", "js/browser.js", "js/browser.d.ts", "js/engine.js", "js/cli.js", "js/subnetz.wasm", "README.md", "LICENSE"],
+  "scripts": { "build": "node js/build.js", "test": "node --test js/test.js" },
+  "engines": { "node": ">=18" },
+  "keywords": ["ipv4", "subnet", "cidr", "vlsm", "networking", "education", "wasm"],
+  "author": "Bayram Kotan",
+  "license": "MIT",
+  "homepage": "https://github.com/bayramkotan/subnetz",
+  "repository": { "type": "git", "url": "git+https://github.com/bayramkotan/subnetz.git" },
+  "bugs": { "url": "https://github.com/bayramkotan/subnetz/issues" }
+}

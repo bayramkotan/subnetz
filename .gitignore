@@ -1,0 +1,22 @@
+__pycache__/
+*.py[cod]
+*.so
+*.pyd
+*.egg-info/
+build/
+dist/
+target/
+.venv/
+venv/
+.pytest_cache/
+.idea/
+.vscode/
+node_modules/
+*.zip
+*.tgz
+*.tar.gz
+*.spec
+
+# private working notes: kept locally and on Yandex.Disk only, never on GitHub
+*Handoff*.md
+*TODO*.md
