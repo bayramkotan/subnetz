@@ -50,5 +50,55 @@
  {"net":"10.1.4.0/24","focus":[22,24],"goal":{"prefix":22}},
  {"net":"10.1.4.0/22","focus":[20,24]},
  {"net":"10.1.5.20/24","focus":[0,24]},
- {"net":"10.1.5.20/32","focus":[0,32],"goal":{"prefix":0}}]}
+ {"net":"10.1.5.20/32","focus":[0,32],"goal":{"prefix":0}}]},
+{"id":"v6-why","steps":[
+ {"net":"2001:db8:a:1::25/64","focus":[0,128]},
+ {"net":"2001:db8:a:1::25/64","focus":[0,64]},
+ {"net":"2001:db8:a:1::25/64","focus":[64,128],"goal":{"address":"2001:db8:a:1::26"}}]},
+{"id":"v6-write","steps":[
+ {"net":"2001:db8:0:0:0:ff00:42:8329/64","focus":[0,16]},
+ {"net":"2001:db8::42:8329/64","focus":[96,128],"goal":{"address":"2001:db8::42:29"}},
+ {"net":"2001:db8::1:0:0:1/64","focus":[32,64]},
+ {"net":"2001:db8::1/64","focus":[32,112],"goal":{"address":"::1"}}]},
+{"id":"v6-parts","steps":[
+ {"net":"2001:db8:a:1::25/64","focus":[64,128]},
+ {"net":"2001:db8:a:1::25/48","focus":[48,64],"goal":{"network":"2001:db8:a:2::","prefix":64}},
+ {"net":"2001:db8:a:1::/64","focus":[64,128]},
+ {"net":"2001:db8:a:1::25/64","focus":[0,64],"goal":{"prefix":48}}]},
+{"id":"v6-types","steps":[
+ {"net":"2a02:ff0:12:3::5/64","focus":[0,3]},
+ {"net":"fe80::21a:2bff:fe3c:4d5e/64","focus":[0,10]},
+ {"net":"fd12:3456:789a:1::10/64","focus":[0,48],"goal":{"scope":"gua"}},
+ {"net":"ff02::1/16","focus":[8,16],"goal":{"address":"ff02::2"}},
+ {"net":"::1/128","focus":[112,128],"goal":{"scope":"unspecified"}}]},
+{"id":"v6-iid","steps":[
+ {"net":"fe80::21a:2bff:fe3c:4d5e/64","focus":[88,104]},
+ {"net":"fe80::21a:2bff:fe3c:4d5e/64","focus":[64,72],"goal":{"mac":"02:1a:2b:3c:4d:5e"}},
+ {"net":"2001:db8:a:1:9c4e:61f3:2ab8:d07/64","focus":[64,128]}]},
+{"id":"v6-slaac","steps":[
+ {"net":"fe80::9c4e:61f3:2ab8:d07/64","focus":[0,64]},
+ {"net":"ff02::2/16","focus":[0,16]},
+ {"net":"2001:db8:a:1:9c4e:61f3:2ab8:d07/64","focus":[0,64]},
+ {"net":"2001:db8:a:100::/56","focus":[56,64],"goal":{"prefix":64}}]},
+{"id":"v6-ndp","steps":[
+ {"net":"2001:db8:a:1::25/64","focus":[104,128]},
+ {"net":"ff02::1:ff00:25/104","focus":[104,128],"goal":{"address":"ff02::1:ff3c:4d5e"}},
+ {"net":"::/128","focus":[0,128]}]},
+{"id":"v6-plan","steps":[
+ {"net":"2001:db8:a::/48","focus":[48,64],"goal":{"prefix":56}},
+ {"net":"2001:db8:a:1000::/52","focus":[48,52],"goal":{"network":"2001:db8:a:f000::","prefix":52}},
+ {"net":"2001:db8:a:ffff::/127","focus":[127,128]}]},
+{"id":"v6-header","steps":[
+ {"net":"2001:db8:a:1::25/64","focus":[0,128]},
+ {"net":"2001:db8:a:1::25/64","focus":[0,128]},
+ {"net":"2001:db8:a:1::25/64","focus":[0,128]}]},
+{"id":"v6-transition","steps":[
+ {"net":"2001:db8:a:1::25/64","focus":[0,64]},
+ {"net":"2002:cb00:7105::1/48","focus":[16,48],"goal":{"inner_v4":"203.0.113.6"}},
+ {"net":"64:ff9b::c633:6407/96","focus":[96,128]},
+ {"net":"64:ff9b::c633:6407/96","focus":[0,96]}]},
+{"id":"v6-security","steps":[
+ {"net":"2001:db8:a:1:9c4e:61f3:2ab8:d07/64","focus":[64,128]},
+ {"net":"ff02::1/16","focus":[0,16]},
+ {"net":"fe80::1/64","focus":[0,10]}]}
 ]

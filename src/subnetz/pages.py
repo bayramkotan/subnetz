@@ -8,14 +8,14 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFrame, QGridLayout
                                QVBoxLayout, QWidget)
 
 from subnetz import theme
-from subnetz.board import Blocks, Ruler
-from subnetz.engine import EngineError, ask, dotted
+from subnetz.board import Blocks, Meter, Ruler
+from subnetz.engine import EngineError, ask, number_of, spell
 from subnetz.strings import number, tr
-from subnetz.widgets import LinkLabel, Text, button, clear, label, rfc_links, scroller, segments
+from subnetz.widgets import LinkLabel, Steps, Text, button, clear, label, rfc_links, scroller, segments
 
 
 # Turkish order; it leaves English titles in English order too
-ALPHABET = " -./0123456789abcçdefgğhıijklmnoöpqrsştuüvwxyz"
+ALPHABET = " -./:0123456789abcçdefgğhıijklmnoöpqrsştuüvwxyz"
 
 
 class Page(QWidget):
@@ -23,9 +23,8 @@ class Page(QWidget):
 
     def __init__(self, window):
         super().__init__()
-        self.w = window
+        self.w, self.family = window, window.family
         self.setObjectName("page")
-        self.setAttribute(Qt.WA_StyledBackground)
 
     def ask(self, op, **fields):
         return ask(op, self.w.lang, **fields)
@@ -38,62 +37,100 @@ class Page(QWidget):
 
 
 class Workbench(Page):
-    FACTS = [("f_network", "network", "network-address"), ("f_first", "first", "usable"), ("f_last", "last", "usable"),
-             ("f_broadcast", "broadcast", "broadcast"), ("f_size", "size", "prefix"), ("f_usable", "usable", "usable"),
-             ("f_mask", "mask", "mask"), ("f_wildcard", "wildcard", "wildcard"), ("f_scope", "scope", None),
-             ("f_role", "role_name", None), ("f_class", "class", "class"), ("f_hex", "hex", "hex"), ("f_ptr", "ptr", "ptr")]
-    ROLES = {"network": "network-address", "broadcast": "broadcast", "p2p": "p2p31", "single": "prefix", "host": "host"}
+    FACTS = {
+        4: [("f_network", "network", "network-address"), ("f_first", "first", "usable"), ("f_last", "last", "usable"),
+            ("f_broadcast", "broadcast", "broadcast"), ("f_size", "size", "prefix"), ("f_usable", "usable", "usable"),
+            ("f_mask", "mask", "mask"), ("f_wildcard", "wildcard", "wildcard"), ("f_class", "class", "class"),
+            ("f_hex", "hex", "hex"), ("f_ptr", "ptr", "ptr")],
+        6: [("f_full", "full", "compression"), ("f_network", "network", "network-address"), ("f_last6", "last", "broadcast"),
+            ("f_size", "size", "ipv6"), ("f_nets64", "nets64", "net64"), ("f_solicited", "solicited", "solicited"),
+            ("f_mac", "mac", "mac"), ("f_inner", "inner_v4", "tunnel"), ("f_ptr", "ptr", "ptr")]}
 
     def __init__(self, window):
         super().__init__(window)
         body = QWidget()
-        cols = QHBoxLayout(body)
-        cols.setContentsMargins(30, 22, 30, 22)
-        cols.setSpacing(48)
+        box = QVBoxLayout(body)
+        box.setContentsMargins(34, 24, 34, 24)
+        box.setSpacing(6)
+        self.lead = label(kind="h1", wrap=True, select=True)
+        self.kind = Text(window.concept, "lead")
+        self.kind.setMaximumWidth(theme.px(1040))
+        box.addWidget(self.lead)
+        box.addWidget(self.kind)
+        box.addSpacing(theme.px(14))
+        self.ruler = Ruler()
+        box.addWidget(self.ruler)
+        box.addSpacing(theme.px(12))
+        cols = QHBoxLayout()
+        cols.setSpacing(theme.px(52))
+        side = QVBoxLayout()
+        side.setSpacing(theme.px(12))
+        side.addWidget(label(tr("how"), "h2"))
+        self.how = Steps(window.concept)
+        side.addWidget(self.how)
+        side.addStretch()
+        cols.addLayout(side, 5)
         grid = QGridLayout()
-        grid.setHorizontalSpacing(22)
-        grid.setVerticalSpacing(theme.px(9))
+        grid.setHorizontalSpacing(theme.px(22))
+        grid.setVerticalSpacing(theme.px(8))
         self.cells = {}
-        for r, (name, key, concept) in enumerate(self.FACTS):
+        for r, (name, key, concept) in enumerate(self.FACTS[self.family]):
             head = LinkLabel(window.concept, concept, tr(name))
             head.setObjectName("muted")
-            value = label(kind="mono" if key not in ("scope", "role_name") else "", select=True)
-            grid.addWidget(head, r, 0)
+            head.setMinimumHeight(theme.px(23))
+            value = label(kind="mono", select=True, wrap=key == "ptr" and self.family == 6)
+            grid.addWidget(head, r, 0, Qt.AlignTop)
             grid.addWidget(value, r, 1)
             self.cells[key] = (head, value)
         grid.setColumnStretch(1, 1)
-        grid.setRowStretch(len(self.FACTS), 1)
-        cols.addLayout(grid, 5)
-        side = QVBoxLayout()
-        side.setSpacing(10)
-        side.addWidget(label(tr("where"), "h2"))
-        self.ruler = Ruler()
-        side.addWidget(self.ruler)
-        side.addSpacing(8)
-        side.addWidget(label(tr("how"), "h2"))
-        self.how = Text(window.concept)
-        side.addWidget(self.how)
-        side.addStretch()
-        cols.addLayout(side, 6)
+        grid.setRowStretch(len(self.cells), 1)
+        cols.addLayout(grid, 6)
+        box.addLayout(cols)
+        box.addStretch()
         outer = QVBoxLayout(self)
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(scroller(body))
 
     def net_changed(self, v):
+        if v["family"] != self.family:
+            return
         for key, (head, cell) in self.cells.items():
-            if key == "scope":
-                extra = f"  ({v['scope_block']})" if v["scope_block"] else ""
-                cell.setText(v["scope_name"] + extra)
-                head.concept = v["scope"] if v["scope"] in self.w.concepts else "public"
+            x = v[key]
+            for part in (head, cell):
+                part.setVisible(x is not None)
+            if key == "size" and self.family == 6:
+                cell.setText(f"2<sup>{v['bits']}</sup>" + (f" = {number(x)}" if v["bits"] <= 64 else ""))
+            elif key == "ptr" and self.family == 6:
+                cell.setText(x.replace(".", ".\u200b"))
+            elif isinstance(x, int) or key == "nets64" and x:
+                cell.setText(number(x))
             else:
-                cell.setText(number(v[key]) if isinstance(v[key], int) else v[key])
-        self.cells["role_name"][0].concept = self.ROLES[v["role"]]
+                cell.setText(x or "")
+        self.lead.setText(tr("lead_" + v["role"], a=v["address"], c=v["cidr"]))
+        concept = v["scope"] if v["scope"] in self.w.concepts else None
+        name = f"[[{concept}|{v['scope_name']}]]" if concept else v["scope_name"]
+        simple = self.w.concepts[concept]["simple"] if concept else ""
+        block = f" ({v['scope_block']})" if v["scope_block"] and v["scope_block"] not in simple else ""
+        self.kind.say(f"**{name}**{block}. {simple}")
         self.ruler.show_info(v)
-        self.how.say("\n".join(self.reasons(v)))
+        self.how.say(self.reasons(v))
 
     @staticmethod
     def reasons(v):
         p = v["prefix"]
+        if v["family"] == 6:
+            if p == 128:
+                return [tr("how6_128")]
+            lines = [tr("how6_b" if v["rest"] else "how6_a", p=p, d=v["digits"], r=v["rest"]), tr("how6_c", net=v["network"])]
+            if p < 64:
+                lines.append(tr("how6_d", p=p, k=64 - p, n=number(v["nets64"])))
+            if p <= 64:
+                lines.append(tr("how6_e"))
+            else:
+                lines.append(tr("how6_127" if p == 127 else "how6_f"))
+            if v["mac"]:
+                lines.append(tr("how6_g", mac=v["mac"]))
+            return lines
         if p == 0:
             return [tr("how_0")]
         if p == 32:
@@ -111,23 +148,31 @@ class Workbench(Page):
 class Lessons(Page):
     def __init__(self, window):
         super().__init__(window)
-        self.lessons = self.ask("lessons")
-        self.at = (0, 0)
+        self.lessons = [x for x in self.ask("lessons") if x["id"].startswith("v6-") == (self.family == 6)]
         cols = QHBoxLayout(self)
         cols.setContentsMargins(0, 0, 0, 0)
         cols.setSpacing(0)
+        aside = QFrame()
+        aside.setObjectName("aside")
+        aside.setFixedWidth(theme.px(306))
+        inner = QVBoxLayout(aside)
+        inner.setContentsMargins(16, 20, 14, 12)
         self.list = QListWidget()
-        self.list.setFixedWidth(theme.px(292))
         self.list.setWordWrap(True)
         self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.list.currentRowChanged.connect(lambda i: i >= 0 and i != self.at[0] and self.go(i, 0))
-        cols.addWidget(self.list)
+        inner.addWidget(self.list)
+        cols.addWidget(aside)
         body = QWidget()
         box = QVBoxLayout(body)
-        box.setContentsMargins(34, 22, 34, 22)
-        box.setSpacing(12)
+        box.setContentsMargins(38, 24, 38, 24)
+        box.setSpacing(14)
         top = QHBoxLayout()
+        self.meter = Meter(width=13, height=20, clickable=True)
+        self.meter.picked.connect(lambda k: self.go(self.at[0], k))
         self.count = label(kind="muted")
+        top.addWidget(self.meter)
+        top.addSpacing(6)
         top.addWidget(self.count)
         top.addStretch()
         top.addWidget(segments([tr("simple"), tr("in_depth")], int(window.deep), lambda i: window.set_deep(bool(i))))
@@ -138,7 +183,8 @@ class Lessons(Page):
         self.goal = QFrame()
         self.goal.setObjectName("goal")
         g = QHBoxLayout(self.goal)
-        g.setContentsMargins(16, 12, 16, 12)
+        g.setContentsMargins(18, 14, 18, 14)
+        g.setSpacing(14)
         self.goal_head = label(kind="h2")
         self.goal_text = label(wrap=True)
         g.addWidget(self.goal_head)
@@ -152,16 +198,16 @@ class Lessons(Page):
         nav.addWidget(button(tr("reset_board"), self.set_board))
         nav.addStretch()
         for w in (self.title, self.simple, self.deep, self.goal):
-            w.setMaximumWidth(theme.px(720))
+            w.setMaximumWidth(theme.px(740))
             box.addWidget(w)
         box.addSpacing(4)
         box.addLayout(nav)
         box.addStretch()
         cols.addWidget(scroller(body), 1)
-        self.fill_list()
-        lesson, step = window.store.value("lesson", "0/0").split("/")
+        lesson, step = window.store.value(f"lesson{self.family}", "0/0").split("/")
         self.at = (min(int(lesson), len(self.lessons) - 1), 0)
         self.at = (self.at[0], min(int(step), len(self.lessons[self.at[0]]["steps"]) - 1))
+        self.fill_list()
 
     def seen(self):
         return set(filter(None, self.w.store.value("seen", "").split(",")))
@@ -172,8 +218,7 @@ class Lessons(Page):
         seen = self.seen()
         for i, lesson in enumerate(self.lessons):
             n, total = sum(f"{lesson['id']}.{s}" in seen for s in range(len(lesson["steps"]))), len(lesson["steps"])
-            mark = "✓" if n == total else f"{n}/{total}" if n else ""
-            item = QListWidgetItem(f"{i + 1}. {lesson['title']}" + (f"   {mark}" if mark else ""))
+            item = QListWidgetItem(f"{i + 1}. {lesson['title']}" + ("   ✓" if n == total else ""))
             item.setToolTip(lesson["summary"])
             self.list.addItem(item)
         self.list.setCurrentRow(self.at[0])
@@ -191,8 +236,11 @@ class Lessons(Page):
         s, steps = self.step, self.lessons[lesson]["steps"]
         seen = self.seen() | {f"{self.lessons[lesson]['id']}.{step}"}
         self.w.store.setValue("seen", ",".join(sorted(seen)))
-        self.w.store.setValue("lesson", f"{lesson}/{step}")
+        self.w.store.setValue(f"lesson{self.family}", f"{lesson}/{step}")
         self.fill_list()
+        self.w.show_progress()
+        name = self.lessons[lesson]["id"]
+        self.meter.show_values([True if f"{name}.{k}" in seen else None for k in range(len(steps))], step, [x["title"] for x in steps])
         self.count.setText(tr("step_of", i=step + 1, n=len(steps)))
         self.title.setText(s["title"])
         self.simple.say(s["simple"])
@@ -225,7 +273,7 @@ class Lessons(Page):
 
     def net_changed(self, info):
         goal = self.step.get("goal")
-        self.reached = bool(goal) and (self.reached or all(info[k] == v for k, v in goal.items()))
+        self.reached = bool(goal) and (self.reached or all(info.get(k) == v for k, v in goal.items()))
         self.goal_head.setText(tr("done") if self.reached else tr("try"))
         self.goal.setProperty("done", self.reached)
         self.goal.style().polish(self.goal)
@@ -238,29 +286,38 @@ class Divide(Page):
         super().__init__(window)
         body = QWidget()
         box = QVBoxLayout(body)
-        box.setContentsMargins(30, 20, 30, 20)
+        box.setContentsMargins(34, 22, 34, 22)
         box.setSpacing(8)
         top = QHBoxLayout()
         top.addWidget(label(tr("block"), "h2"))
-        self.block = QLineEdit("192.168.10.0/24")
+        self.bits = 32 if self.family == 4 else 128
+        self.block = QLineEdit("192.168.10.0/24" if self.family == 4 else "2001:db8:a::/48")
         self.block.setObjectName("mono")
         self.block.setAccessibleName(tr("block"))
-        self.block.setFixedWidth(theme.px(210))
+        self.block.setFixedWidth(theme.px(210 if self.family == 4 else 290))
         self.block.returnPressed.connect(self.start)
         top.addWidget(self.block)
         top.addWidget(button(tr("start"), self.start))
+        top.addSpacing(theme.px(14))
+        top.addWidget(label(tr("equal"), "muted"))
+        self.equal = QComboBox()
+        self.equal.setAccessibleName(tr("equal"))
+        self.equal.activated.connect(lambda i: i and self.cut_equal(i))
+        top.addWidget(self.equal)
         self.note = label(tr("divide_hint"), "muted", wrap=True)
-        top.addSpacing(10)
-        top.addWidget(self.note, 1)
+        top.addStretch()
         box.addLayout(top)
-        self.blocks = Blocks()
+        box.addWidget(self.note)
+        self.blocks = Blocks(self.family)
         self.blocks.cut.connect(self.cut)
         self.blocks.join.connect(self.join)
         box.addWidget(self.blocks)
         cols = QHBoxLayout()
         cols.setSpacing(22)
-        self.table = QTableWidget(0, 6)
-        self.table.setHorizontalHeaderLabels([tr(k) for k in ("f_network", "f_first", "f_last", "f_broadcast", "hosts", "name")])
+        heads = (("f_network", "f_first", "f_last", "f_broadcast", "hosts", "name") if self.family == 4 else
+                 ("f_network", "f_last6", "f_nets64"))
+        self.table = QTableWidget(0, len(heads))
+        self.table.setHorizontalHeaderLabels([tr(k) for k in heads])
         self.table.verticalHeader().hide()
         self.table.verticalHeader().setDefaultSectionSize(theme.px(32))
         self.table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeToContents)
@@ -275,13 +332,20 @@ class Divide(Page):
         self.table.currentCellChanged.connect(lambda r, *_: r >= 0 and self.pick(r))
         cols.addWidget(self.table, 1)
         side = QVBoxLayout()
-        side.addWidget(label(tr("needs"), "h2", wrap=True))
-        side.addWidget(label(tr("needs_hint"), "muted", wrap=True))
-        self.needs = QPlainTextEdit(tr("needs_sample"))
-        self.needs.setAccessibleName(tr("needs"))
-        self.needs.setTabChangesFocus(True)
-        side.addWidget(self.needs, 1)
-        side.addWidget(button(tr("fit"), self.fit, "main"))
+        if self.family == 4:
+            side.addWidget(label(tr("needs"), "h2", wrap=True))
+            side.addWidget(label(tr("needs_hint"), "muted", wrap=True))
+            self.needs = QPlainTextEdit(tr("needs_sample"))
+            self.needs.setAccessibleName(tr("needs"))
+            self.needs.setTabChangesFocus(True)
+            side.addWidget(self.needs, 1)
+            side.addWidget(button(tr("fit"), self.fit, "main"))
+        else:
+            side.addWidget(label(tr("sizes6"), "h2"))
+            sizes = Text(window.concept)
+            sizes.say(tr("sizes6_text"))
+            side.addWidget(sizes)
+            side.addStretch()
         holder = QWidget()
         holder.setLayout(side)
         side.setContentsMargins(0, 0, 0, 0)
@@ -305,12 +369,35 @@ class Divide(Page):
         except EngineError as e:
             self.say(str(e), True)
             return False
-        self.parent_ = (v["start"], v["prefix"])
+        if v["family"] != self.family:
+            self.say(self.ask_wrong_family(), True)
+            return False
+        self.parent_ = (number_of(v["start"]), v["prefix"])
         self.block.setText(v["cidr"])
-        self.pieces, self.current = [{"start": v["start"], "prefix": v["prefix"]}], 0
+        self.pieces, self.current = [{"start": number_of(v["start"]), "prefix": v["prefix"]}], 0
+        self.equal.clear()
+        self.equal.addItem("…")
+        for k in range(1, min(6, self.bits - v["prefix"]) + 1):
+            self.equal.addItem(f"{1 << k} × /{v['prefix'] + k}")
         self.say(tr("divide_hint"))
         self.draw()
         return True
+
+    def ask_wrong_family(self):
+        """The engine already has the words for this."""
+        try:
+            self.ask("same", a="::" if self.family == 6 else "0.0.0.0", b=self.block.text())
+        except EngineError as e:
+            return str(e)
+        return ""
+
+    def cut_equal(self, k):
+        start, prefix = self.parent_
+        size = 1 << (self.bits - prefix - k)
+        self.pieces = [{"start": start + i * size, "prefix": prefix + k} for i in range(1 << k)]
+        self.equal.setCurrentIndex(0)
+        self.say(tr("divide_hint"))
+        self.pick(0)
 
     def start(self):
         if self.load():
@@ -325,8 +412,9 @@ class Divide(Page):
         self.table.blockSignals(True)
         self.table.setRowCount(len(self.pieces))
         for r, piece in enumerate(self.pieces):
-            v = self.ask("inspect", net=f"{dotted(piece['start'])}/{piece['prefix']}")
-            row = (v["cidr"], v["first"], v["last"], v["broadcast"], number(v["usable"]), piece.get("name") or "")
+            v = self.ask("inspect", net=self.cidr(piece))
+            row = ((v["cidr"], v["first"], v["last"], v["broadcast"], number(v["usable"]), piece.get("name") or "")
+                   if self.family == 4 else (v["cidr"], v["last"], number(v["nets64"]) if v["nets64"] else ""))
             for c, text in enumerate(row):
                 item = QTableWidgetItem(text)
                 item.setToolTip(text)
@@ -337,17 +425,20 @@ class Divide(Page):
     def pick(self, i):
         self.current = min(i, len(self.pieces) - 1)
         piece = self.pieces[self.current]
-        self.w.show_net(f"{dotted(piece['start'])}/{piece['prefix']}", [], None)
+        self.w.show_net(self.cidr(piece), [], None)
         self.draw()
+
+    def cidr(self, piece):
+        return f"{spell(piece['start'], self.family)}/{piece['prefix']}"
 
     def cut(self, i):
         piece = self.pieces[i]
-        if piece["prefix"] == 32:
+        if piece["prefix"] == self.bits:
             return self.say(tr("too_small"), True)
         if len(self.pieces) >= self.LIMIT:
             return self.say(tr("too_many"), True)
         p = piece["prefix"] + 1
-        self.pieces[i:i + 1] = [{"start": piece["start"], "prefix": p}, {"start": piece["start"] + (1 << (32 - p)), "prefix": p}]
+        self.pieces[i:i + 1] = [{"start": piece["start"], "prefix": p}, {"start": piece["start"] + (1 << (self.bits - p)), "prefix": p}]
         self.say(tr("divide_hint"))
         self.pick(i)
 
@@ -355,7 +446,7 @@ class Divide(Page):
         piece = self.pieces[i]
         if piece["prefix"] == self.parent_[1]:
             return
-        size = 1 << (32 - piece["prefix"])
+        size = 1 << (self.bits - piece["prefix"])
         other = next((x for x in self.pieces if x["start"] == piece["start"] ^ size and x["prefix"] == piece["prefix"]), None)
         if other is None:
             return self.say(tr("no_buddy"), True)
@@ -390,20 +481,22 @@ class Divide(Page):
 
 class Practice(Page):
     board = False
-    KINDS = ["mixed", "to_binary", "from_binary", "prefix_to_mask", "mask_to_prefix", "network", "broadcast", "last_host",
-             "host_count", "same_network", "prefix_for_hosts", "subnet_count", "scope", "summarize"]
+    KINDS = {4: ["mixed4", "to_binary", "from_binary", "prefix_to_mask", "mask_to_prefix", "network", "broadcast", "last_host",
+                 "host_count", "same_network", "prefix_for_hosts", "subnet_count", "scope", "summarize"],
+             6: ["mixed6", "v6_shorten", "v6_expand", "v6_valid", "v6_type", "v6_network", "v6_subnets", "v6_eui64",
+                 "v6_solicited"]}
 
     def __init__(self, window):
         super().__init__(window)
-        self.q, self.streak, self.correct, self.total = None, 0, 0, 0
+        self.q, self.results = None, window.results
         body = QWidget()
         box = QVBoxLayout(body)
-        box.setContentsMargins(34, 26, 34, 26)
+        box.setContentsMargins(38, 28, 38, 28)
         box.setSpacing(14)
         top = QHBoxLayout()
         self.kind = QComboBox()
-        for k in self.KINDS:
-            self.kind.addItem(tr("mixed") if k == "mixed" else self.ask("quiz", kind=k, seed=1)["title"], k)
+        for k in self.KINDS[self.family]:
+            self.kind.addItem(tr("mixed") if k.startswith("mixed") else self.ask("quiz", kind=k, seed=1)["title"], k)
         self.kind.setMaxVisibleItems(20)
         self.kind.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
         self.kind.setMinimumWidth(theme.px(230))
@@ -413,7 +506,10 @@ class Practice(Page):
         top.addWidget(segments([tr(f"level_{i}") for i in (1, 2, 3)], self.level - 1, self.set_level))
         top.addStretch()
         self.score = label(kind="muted")
+        self.meter = Meter(width=12, height=22)
         top.addWidget(self.score)
+        top.addSpacing(8)
+        top.addWidget(self.meter)
         box.addLayout(top)
         box.addSpacing(10)
         self.prompt = Text(window.concept, "h1")
@@ -426,8 +522,8 @@ class Practice(Page):
         self.hint.setMaximumWidth(theme.px(720))
         box.addWidget(self.hint)
         self.verdict = label()
-        self.steps = Text(window.concept)
-        self.steps.setMaximumWidth(theme.px(760))
+        self.steps = Steps(window.concept)
+        self.steps.setMaximumWidth(theme.px(800))
         box.addWidget(self.verdict)
         box.addWidget(self.steps)
         box.addStretch()
@@ -435,12 +531,19 @@ class Practice(Page):
         outer.setContentsMargins(0, 0, 0, 0)
         outer.addWidget(scroller(body))
 
+    def show_score(self):
+        streak = next((i for i, ok in enumerate(reversed(self.results)) if not ok), len(self.results))
+        self.score.setText(tr("score", r=sum(self.results), n=len(self.results), s=streak) if self.results else "")
+        self.meter.setVisible(bool(self.results))
+        self.meter.show_values(self.results[-20:])
+
     def set_level(self, i):
         self.level = i + 1
         self.w.store.setValue("level", self.level)
         self.ask_new()
 
     def opened(self):
+        self.show_score()
         if self.q is None:
             self.ask_new()
         else:
@@ -460,17 +563,22 @@ class Practice(Page):
         self.input = None
         self.choice_buttons = []
         if self.q["choices"]:
-            for c in self.q["choices"]:
+            grid = QGridLayout()
+            grid.setSpacing(theme.px(10))
+            for i, c in enumerate(self.q["choices"]):
                 b = button(c["label"], lambda c=c: self.answer(c["id"]), "choice")
-                b.setMaximumWidth(theme.px(360))
+                b.setFixedWidth(theme.px(320))
                 self.choice_buttons.append((c["id"], b))
-                self.area.addWidget(b)
+                grid.addWidget(b, i // 2, i % 2)
+            grid.setColumnStretch(2, 1)
+            self.area.addLayout(grid)
+            self.area.addSpacing(theme.px(6))
         else:
             self.input = QLineEdit()
             self.input.setObjectName("answer")
             self.input.setPlaceholderText(tr("your_answer"))
             self.input.setAccessibleName(tr("your_answer"))
-            self.input.setFixedWidth(theme.px(360))
+            self.input.setFixedWidth(theme.px(360 if self.family == 4 else 620))
             self.input.returnPressed.connect(self.enter)
             row.addWidget(self.input)
         self.main = button(tr("check"), self.enter, "main")
@@ -498,15 +606,13 @@ class Practice(Page):
             return
         r = self.ask("check", answer=text, **self.query)
         self.answered = True
-        self.total += 1
-        self.correct += r["correct"]
-        self.streak = self.streak + 1 if r["correct"] else 0
-        self.score.setText(tr("score", r=self.correct, n=self.total, s=self.streak))
+        self.results.append(r["correct"])
+        self.show_score()
         self.verdict.setText(tr("right") if r["correct"] else tr("wrong", a=r["answer_label"]))
         self.verdict.setObjectName("good" if r["correct"] else "miss")
         self.verdict.style().polish(self.verdict)
         self.verdict.show()
-        self.steps.say("\n".join(r["steps"]))
+        self.steps.say(r["steps"])
         self.steps.show()
         self.hint_button.hide()
         if self.input:
@@ -519,7 +625,7 @@ class Practice(Page):
         if r["board"]:
             kind = self.q["kind"]
             self.w.show_net(r["board"], ["mask", "network"] if kind in ("network", "same_network") else
-                            ["mask"] if "mask" in kind else [], [24, 32] if "binary" in kind else None)
+                            ["mask"] if "mask" in kind else [], [24, 32] if "binary" in kind else [104, 128] if kind == "v6_solicited" else None)
             self.w.show_board(True)
 
 
@@ -532,25 +638,27 @@ class Concepts(Page):
         cols.setContentsMargins(0, 0, 0, 0)
         cols.setSpacing(0)
         left = QVBoxLayout()
-        left.setContentsMargins(16, 16, 12, 0)
+        left.setContentsMargins(16, 20, 14, 12)
         self.search = QLineEdit()
         self.search.setPlaceholderText(tr("search"))
         self.search.setAccessibleName(tr("search"))
         self.search.setClearButtonEnabled(True)
         self.search.textChanged.connect(self.filter)
         self.list = QListWidget()
+        self.list.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
         self.list.currentItemChanged.connect(lambda item, _: item and self.show_(item.data(Qt.UserRole)))
         self.empty = label(kind="muted", wrap=True)
         left.addWidget(self.search)
         left.addWidget(self.empty)
         left.addWidget(self.list, 1)
-        holder = QWidget()
+        holder = QFrame()
+        holder.setObjectName("aside")
         holder.setLayout(left)
-        holder.setFixedWidth(theme.px(300))
+        holder.setFixedWidth(theme.px(320))
         cols.addWidget(holder)
         body = QWidget()
         box = QVBoxLayout(body)
-        box.setContentsMargins(34, 28, 34, 28)
+        box.setContentsMargins(38, 28, 38, 28)
         box.setSpacing(14)
         self.title = label(kind="h1", wrap=True)
         self.simple = Text(self.jump, "lead")

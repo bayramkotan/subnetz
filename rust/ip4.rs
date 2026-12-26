@@ -82,7 +82,7 @@ pub fn parse_addr(text: &str) -> Result<u32> {
         return err("empty", "");
     }
     if text.contains(':') {
-        return err("ipv6", text);
+        return err("mixed_family", text);
     }
     let parts: Vec<&str> = text.split('.').collect();
     if parts.len() != 4 {

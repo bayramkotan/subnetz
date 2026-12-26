@@ -13,6 +13,13 @@ test("inspect", () => {
   assert.equal(ask("inspect", { net: "192.168.10.77/26" }).broadcast, "192.168.10.127");
 });
 
+test("IPv6", () => {
+  const v = ask("inspect", { net: "FE80:0:0:0:021a:2bff:fe3c:4d5e" });
+  assert.equal(v.address, "fe80::21a:2bff:fe3c:4d5e");
+  assert.equal(v.mac, "00:1a:2b:3c:4d:5e");
+  assert.equal(v.size, "18446744073709551616");
+});
+
 test("errors carry a code and a translated message", () => {
   assert.throws(() => ask("inspect", { net: "1.2.3.256", lang: "tr" }), (e) => e instanceof SubnetzError && e.code === "octet_range" && e.message.includes("8 bite"));
 });

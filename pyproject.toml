@@ -4,14 +4,14 @@ build-backend = "maturin"
 
 [project]
 name = "subnetz"
-version = "0.0.1"
-description = "Learn IPv4 addressing and subnetting by moving the bits yourself: desktop app and command line"
+version = "0.0.2"
+description = "Learn IPv4 and IPv6 addressing by moving the bits yourself: desktop app and command line"
 readme = "README.md"
 license = "MIT"
 license-files = ["LICENSE", "src/subnetz/fonts/OFL.txt"]
 authors = [{ name = "Bayram Kotan" }]
 requires-python = ">=3.10"
-keywords = ["ipv4", "subnet", "cidr", "vlsm", "networking", "education", "ccna"]
+keywords = ["ipv4", "ipv6", "subnet", "cidr", "vlsm", "networking", "education", "ccna"]
 classifiers = [
   "Programming Language :: Python :: 3",
   "Programming Language :: Rust",

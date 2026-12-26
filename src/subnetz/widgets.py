@@ -8,7 +8,7 @@ from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushBu
 from subnetz import theme
 from subnetz.strings import tr
 
-SUP = {"ⁿ": "n", "ʰ": "h", "⁸": "8"}
+SUP = dict(zip("ⁿʰ⁰¹²³⁴⁵⁶⁷⁸⁹", "nh0123456789"))
 
 
 def rich(text):
@@ -16,6 +16,7 @@ def rich(text):
     c = theme.current
     text = text.replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>")
     text = re.sub("|".join(SUP), lambda m: f"<sup>{SUP[m[0]]}</sup>", text)
+    text = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", text)
     text = re.sub(r"`([^`]+)`", rf'<span style="font-family:{theme.MONO};font-weight:700">\1</span>', text)
     text = re.sub(r"\[\[([^|\]]+)\|([^\]]+)\]\]", rf'<a href="concept:\1" style="color:{c["host"]}">\2</a>', text)
     return f'<div style="line-height:135%">{text}</div>'
@@ -117,6 +118,38 @@ def clear(layout):
             clear(item.layout())
 
 
+class Steps(QWidget):
+    """Numbered reasoning, one line per step."""
+
+    def __init__(self, open_concept):
+        super().__init__()
+        self.open = open_concept
+        self.box = QVBoxLayout(self)
+        self.box.setContentsMargins(0, 0, 0, 0)
+        self.box.setSpacing(theme.px(9))
+        self.lines = []
+
+    def say(self, lines):
+        while len(self.lines) < len(lines):
+            row = QWidget()
+            r = QHBoxLayout(row)
+            r.setContentsMargins(0, 0, 0, 0)
+            r.setSpacing(theme.px(12))
+            number, text = label(str(len(self.lines) + 1), "count"), Text(self.open)
+            number.setFixedWidth(theme.px(16))
+            r.addWidget(number, 0, Qt.AlignTop)
+            r.addWidget(text, 1)
+            self.box.addWidget(row)
+            self.lines.append((row, text))
+        for i, (row, text) in enumerate(self.lines):
+            row.setVisible(i < len(lines))
+            if i < len(lines):
+                text.say(lines[i])
+
+    def text(self):
+        return "\n".join(t.source for row, t in self.lines if not row.isHidden())
+
+
 def rfc_links(text):
     return ", ".join(f'<a href="https://www.rfc-editor.org/rfc/rfc{n}" style="color:{theme.current["host"]}">RFC {n}</a>'
                      for n in re.findall(r"\d+", text))
@@ -126,7 +159,8 @@ class Popover(QFrame):
     """A concept card at the mouse; links inside it lead to other cards."""
 
     def __init__(self, window):
-        super().__init__(window, Qt.Popup)
+        super().__init__(window, Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
+        self.setAttribute(Qt.WA_TranslucentBackground)      # for the round corners
         self.window_, self.current = window, None
         self.setObjectName("popover")
         box = QVBoxLayout(self)

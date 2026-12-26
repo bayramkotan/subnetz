@@ -4,7 +4,7 @@ import os
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
-from PySide6.QtCore import QPoint, QPointF, QSettings, Qt
+from PySide6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt
 from PySide6.QtGui import QFont, QFontInfo
 from PySide6.QtTest import QTest
 
@@ -18,12 +18,16 @@ def w(request, tmp_path):
     app = make_app()
     store = QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat)
     store.setValue("lang", request.param)
+    store.setValue("motion", "false")
     window = Window(store)
     window.resize(1320, 860)
     window.show()
     app.processEvents()
     yield window
     window.close()
+    window.deleteLater()      # or every later style change would repaint this one too
+    app.sendPostedEvents(None, QEvent.DeferredDelete)
+    app.processEvents()
 
 
 def click(widget, x, y, button=Qt.LeftButton):
@@ -47,19 +51,82 @@ def test_cli(capsys):
 
 def test_board_by_mouse_and_keyboard(w):
     b = w.board
-    x, cw = b.cell(31)
+    x, cw, _ = b.cell(31)
     click(b, x + cw / 2, theme.px(100))
     assert b.text() == "192.168.10.76/26" == w.entry.text()
     b.setFocus()
     QTest.keyClick(b, Qt.Key_Space)
     QTest.keyClick(b, Qt.Key_Plus)
     assert b.text() == "192.168.10.77/27"
-    for n in (0, 8, 13, 32):
-        QTest.mousePress(b, Qt.LeftButton, Qt.NoModifier, QPoint(round(b.border_x()), theme.px(80)))
-        QTest.mouseMove(b, QPoint(round(b.border_x(n)), theme.px(80)))
-        QTest.mouseRelease(b, Qt.LeftButton, Qt.NoModifier, QPoint(round(b.border_x(n)), theme.px(80)))
+    turn_and_drag(w, (0, 8, 13, 32))
+
+
+def test_v6_board(w):
+    b = w.board
+    w.set_family(6)
+    assert b.bits == 128 and b.text() == "2001:db8:a:1::25/64"
+    x, cw, row = b.cell(127)
+    assert row == 1
+    click(b, x + cw / 2, b.line(row) + theme.px(40))
+    assert w.entry.text() == "2001:db8:a:1::24/64"
+    assert b.digit_at(QPointF(x, b.line(1) + b.jack_height() + theme.px(10))) == (0, 15)
+    turn_and_drag(w, (0, 48, 63, 64, 65, 100, 128))
+
+
+def turn_and_drag(w, stops):
+    b = w.board
+    for n in stops:
+        for event, (row, x) in ((QTest.mousePress, b.place(b.prefix)), (QTest.mouseMove, b.place(n)), (QTest.mouseRelease, b.place(n))):
+            at = QPoint(round(x), b.line(row) + theme.px(30))
+            event(b, at) if event is QTest.mouseMove else event(b, Qt.LeftButton, Qt.NoModifier, at)
         assert b.prefix == n
-        assert b.near_border(QPointF(b.border_x(), theme.px(80)))
+        assert b.near_border(QPointF(b.place(n)[1], b.line(b.place(n)[0]) + theme.px(30)))
+
+
+def test_board_moves_and_arrives(w):
+    theme.motion = True
+    b = w.board
+    b.put(0, 0)
+    assert any(0 < x for x in b.shown)
+    QTest.qWait(400)
+    assert b.shown == [0.0] * 32 and b.border is None
+    w.set_family(6)
+    b.put(b.addr | 1 << 127, 3)
+    b.put(b.addr, 100)
+    QTest.qWait(400)
+    assert b.shown == [float(b.bit(i)) for i in range(128)]
+
+
+def test_switching_versions(w):
+    seen = w.nets[6]
+    w.set_family(6)
+    assert w.entry.text() == seen and w.pages[0].family == 6
+    for i in range(5):
+        w.open(i)
+        assert w.pages[i].family == 6 or i == 4
+        assert not w.grab().isNull()
+    w.set_family(4)
+    assert w.pages[4].family == 4 and w.page == 4
+    w.open(0)
+    assert w.entry.text() == "192.168.10.77/26"
+    # typing the other version switches by itself and keeps the cursor in the field
+    w.activateWindow()
+    w.entry.setFocus()
+    w.entry.selectAll()
+    QTest.keyClicks(w.entry, "fe80::21a:2bff:fe3c:4d5e")
+    assert w.family == 6 and w.entry.text() == "fe80::21a:2bff:fe3c:4d5e"
+    assert "00:1a:2b:3c:4d:5e" in w.pages[0].how.text()
+    QTest.keyClick(w.entry, Qt.Key_Return)
+    assert w.entry.text() == "fe80::21a:2bff:fe3c:4d5e/64"
+
+
+@pytest.mark.parametrize("net", ["::/0", "::1/128", "2001:db8::/127", "ff02::1/16", "::ffff:192.0.2.1/96", "0.0.0.0/0", "1.2.3.4/32",
+                                 "10.0.0.0/31", "255.255.255.255/8", "4000::/3", "fec0::1/64", "100::1/64"])
+def test_workbench_explains_every_shape(w, net):
+    assert w.show_net(net), w.error.text()
+    page = w.pages[0]
+    assert page.lead.text() and "{" not in page.lead.text() + page.how.text() + page.kind.source
+    assert not page.grab().isNull()
 
 
 def test_typing_an_address(w):
@@ -73,9 +140,12 @@ def test_typing_an_address(w):
     assert w.entry.text() == "10.1.2.3/16" and not w.error.text()
 
 
-def test_every_lesson_goal_can_be_reached(w):
+@pytest.mark.parametrize("family", [4, 6])
+def test_every_lesson_goal_can_be_reached(w, family):
+    w.set_family(family)
     w.open(1)
     page = w.pages[1]
+    special = {"gua": "2d12:3456:789a:1::10", "unspecified": "::"}
     for i, lesson in enumerate(page.lessons):
         for k, step in enumerate(lesson["steps"]):
             page.go(i, k)
@@ -84,16 +154,19 @@ def test_every_lesson_goal_can_be_reached(w):
                 assert page.goal.isHidden()
                 continue
             assert not page.reached, f"{lesson['id']} step {k + 1} starts solved"
-            addr = goal.get("address") or goal.get("network") or step["net"].split("/")[0]
-            prefixes = [goal["prefix"]] if "prefix" in goal else range(33)
-            w.board.changed.disconnect()
-            for p in prefixes:
+            start, prefix = step["net"].split("/")
+            addr = goal.get("address") or goal.get("network") or special.get(goal.get("scope")) or start
+            if "mac" in goal:
+                addr = "fe80::1a:2bff:fe3c:4d5e"
+            if "inner_v4" in goal:
+                addr = "2002:cb00:7106::1"
+            for p in [goal["prefix"]] if "prefix" in goal else [int(prefix), *range(33)]:
                 w.show_net(f"{addr}/{p}")
                 if page.reached:
                     break
-            w.board.changed.connect(w.board_moved)
             assert page.reached, f"{lesson['id']} step {k + 1}"
     assert all("✓" in page.list.item(r).text() for r in range(page.list.count()))
+    assert w.meter.values == [True] * 11
 
 
 def test_divide(w):
@@ -120,7 +193,30 @@ def test_divide(w):
     assert not page.grab().isNull()
 
 
-def test_practice_every_kind(w):
+def test_divide_v6(w):
+    w.set_family(6)
+    w.open(2)
+    page = w.pages[2]
+    page.cut_equal(4)
+    assert len(page.pieces) == 16 and w.board.text() == "2001:db8:a::/52"
+    page.cut(15)
+    assert w.board.text() == "2001:db8:a:f000::/53"
+    page.block.setText("10.0.0.0/8")
+    page.start()
+    assert page.note.objectName() == "bad" and "10.0.0.0/8" in page.note.text()
+    page.block.setText("::/0")
+    page.start()
+    page.cut(0)
+    assert page.table.item(1, 0).text() == "8000::/1"
+    page.block.setText("::1/128")
+    page.start()
+    page.cut(0)
+    assert page.note.objectName() == "bad"
+
+
+@pytest.mark.parametrize("family", [4, 6])
+def test_practice_every_kind(w, family):
+    w.set_family(family)
     w.open(3)
     page = w.pages[3]
     for i in range(page.kind.count()):
@@ -135,8 +231,11 @@ def test_practice_every_kind(w):
         else:
             dict(page.choice_buttons)[right].click()
         assert page.verdict.objectName() == "good", page.query
-        assert w.panel.isVisible()
-    assert page.correct == page.total == page.streak == page.kind.count()
+        assert w.panel.isVisible() or page.q["kind"] == "v6_valid" and right == "invalid"
+    assert w.results == [True] * page.kind.count()
+    page.ask_new(9)
+    page.answer("nonsense")
+    assert w.results[-1] is False and page.verdict.objectName() == "miss"
 
 
 def test_concepts_and_popover(w):
@@ -146,7 +245,7 @@ def test_concepts_and_popover(w):
     page = w.pages[4]
     assert w.page == 4 and page.title.text() == w.concepts["mask"]["title"]
     page.search.setText("rfc 1918")
-    assert page.list.count() == 1
+    assert page.list.count() >= 1
     page.search.setText("zzzz")
     assert page.list.count() == 0 and page.empty.isVisible()
 
@@ -189,7 +288,10 @@ def contrast(a, b):
 @pytest.mark.parametrize("name", theme.THEMES)
 def test_text_is_readable(name):
     c = theme.THEMES[name]
-    for text in ("ink", "muted", "bad", "green", "host"):
-        for back in ("bench", "plate", "sheet"):
-            assert contrast(c[text], c[back]) >= 4.5, (text, back, round(contrast(c[text], c[back]), 2))
-    assert contrast(c["on"], c["green"]) >= 4.5 and contrast(c["net"], c["bench"]) >= 3
+    for texts, backs in ((("ink", "muted", "bad", "green", "host", "net"), ("bench", "plate", "sheet")),
+                         (("f_ink", "f_muted", "f_net", "f_host", "f_green", "f_bad"), ("frame", "jack", "slot"))):
+        for text in texts:
+            for back in backs:
+                if (text, back) != ("f_bad", "jack"):
+                    assert contrast(c[text], c[back]) >= 4.5, (text, back, round(contrast(c[text], c[back]), 2))
+    assert contrast(c["on"], c["green"]) >= 4.5 and contrast(c["on"], c["host"]) >= 4.5

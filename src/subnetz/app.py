@@ -5,16 +5,16 @@ import sys
 import urllib.request
 from importlib import resources
 
-from PySide6.QtCore import QSettings, QStandardPaths, Qt, QThread, QTimer, Signal
+from PySide6.QtCore import QSettings, QSize, QStandardPaths, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence, QPixmap
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog, QFileDialog, QFormLayout, QFrame, QGridLayout,
-                               QHBoxLayout, QLineEdit, QMainWindow, QMessageBox, QPushButton, QStackedWidget, QVBoxLayout,
+                               QCheckBox, QHBoxLayout, QLineEdit, QMainWindow, QMessageBox, QPushButton, QStackedWidget, QVBoxLayout,
                                QWidget)
 
 from subnetz import __version__, strings, theme
-from subnetz.board import Board
+from subnetz.board import Board, Meter, icon
 from subnetz.cli import system_language
-from subnetz.engine import EngineError, ask
+from subnetz.engine import EngineError, ask, number_of
 from subnetz.pages import Concepts, Divide, Lessons, Practice, Workbench, copy
 from subnetz.strings import tr
 from subnetz.widgets import LinkLabel, Popover, button, label, segments
@@ -43,82 +43,128 @@ class Window(QMainWindow):
         self.theme = store.value("theme", "cat6")
         self.size_ = float(store.value("scale", 1.0))
         self.deep = store.value("deep", "true") in (True, "true")
-        self.net = store.value("net", "192.168.10.77/26")
+        self.motion = store.value("motion", "true") in (True, "true")
+        self.family = 6 if str(store.value("family", 4)) == "6" else 4
+        self.nets = {4: store.value("net4", "192.168.10.77/26"), 6: store.value("net6", "2001:db8:a:1::25/64")}
+        self.results = []       # this session's practice answers, right or wrong
         self.page = 0
         self.setWindowTitle("subnetz")
-        self.setMinimumSize(1040, 680)
+        self.setMinimumSize(1080, 700)
         self.build()
 
     # ---------------------------------------------------------------- building
     def build(self):
         """Draw everything again; used at start and after a change of language, theme or text size."""
         strings.LANG = self.lang
-        theme.use(self.theme, self.size_)
+        theme.use(self.theme, self.size_, self.motion)
         QApplication.instance().setStyleSheet(theme.sheet())
         QApplication.instance().setFont(theme.font(15))
         self.concepts = ask("concepts", self.lang)
+        if old := getattr(self, "popover", None):
+            old.deleteLater()
         self.popover = Popover(self)
         self.info = None
         root = QWidget()
-        root.setObjectName("page")
+        root.setObjectName("frame")
         row = QHBoxLayout(root)
         row.setContentsMargins(0, 0, 0, 0)
         row.setSpacing(0)
-        nav = QFrame()
-        nav.setObjectName("nav")
-        nav.setFixedWidth(theme.px(188))
-        col = QVBoxLayout(nav)
-        col.setContentsMargins(0, 18, 0, 18)
-        col.setSpacing(2)
-        self.nav = QButtonGroup(self)
-        for i, (key, _) in enumerate(PAGES):
-            b = QPushButton(tr(key))
-            b.setObjectName("nav")
-            b.setCheckable(True)
-            self.nav.addButton(b, i)
-            col.addWidget(b)
-        self.nav.idClicked.connect(self.open)
-        col.addStretch()
-        row.addWidget(nav)
+        row.addWidget(self.build_side())
         main = QVBoxLayout()
         main.setSpacing(0)
         row.addLayout(main, 1)
 
         self.panel = QWidget()
+        self.panel.setObjectName("frame")
         box = QVBoxLayout(self.panel)
-        box.setContentsMargins(0, 0, 0, 0)
+        box.setContentsMargins(0, 0, 0, theme.px(8))
         box.setSpacing(0)
         bar = QHBoxLayout()
-        bar.setContentsMargins(30, 14, 30, 14)
+        bar.setContentsMargins(30, 14, 30, 12)
         bar.setSpacing(18)
         self.entry = QLineEdit()
         self.entry.setObjectName("address")
         self.entry.setAccessibleName(tr("address_name"))
-        self.entry.setFixedWidth(theme.px(270))
         self.entry.textEdited.connect(self.typed)
         self.entry.editingFinished.connect(self.settle)
         bar.addWidget(self.entry)
         self.legend = [LinkLabel(self.concept, "prefix"), LinkLabel(self.concept, "host")]
-        for lab, color in zip(self.legend, ("net", "host")):
+        for lab, color in zip(self.legend, ("f_net", "f_host")):
             lab.setStyleSheet(f"color: {theme.current[color]}; font-weight: 700; font-size: {theme.px(16)}px;")
             bar.addWidget(lab)
-        self.error = label(kind="bad", wrap=True)
+        self.error = label(kind="framebad", wrap=True)
         bar.addWidget(self.error, 1)
         box.addLayout(bar)
         self.board = Board()
         self.board.changed.connect(self.board_moved)
         box.addWidget(self.board)
         main.addWidget(self.panel)
+        self.air = QWidget()        # a strip of frame above the page when the board is away
+        self.air.setFixedHeight(theme.px(10))
+        main.addWidget(self.air)
 
+        sheet = QWidget()
+        sheet.setObjectName("sheet")
+        inner = QVBoxLayout(sheet)
+        inner.setContentsMargins(0, 0, 0, 0)
         self.stack = QStackedWidget()
+        inner.addWidget(self.stack)
         self.pages = [cls(self) for _, cls in PAGES]
         for p in self.pages:
             self.stack.addWidget(p)
-        main.addWidget(self.stack, 1)
+        main.addWidget(sheet, 1)
         self.setCentralWidget(root)
         self.build_menu()
         self.open(self.page)
         self.board.setFocus()
+
+    def build_side(self):
+        side = QWidget()
+        side.setObjectName("frame")
+        side.setFixedWidth(theme.px(206))
+        col = QVBoxLayout(side)
+        col.setContentsMargins(16, 16, 12, 18)
+        col.setSpacing(3)
+        col.addWidget(label("subnetz", "brand"))
+        col.addSpacing(theme.px(14))
+        pair = QHBoxLayout()
+        pair.setSpacing(0)
+        self.switch = QButtonGroup(self)
+        for family in (4, 6):
+            b = QPushButton(f"IPv{family}")
+            b.setObjectName("family")
+            b.setCheckable(True)
+            b.setChecked(family == self.family)
+            self.switch.addButton(b, family)
+            pair.addWidget(b)
+        self.switch.idClicked.connect(self.set_family)
+        col.addLayout(pair)
+        col.addSpacing(theme.px(14))
+        self.nav = QButtonGroup(self)
+        for i, (key, _) in enumerate(PAGES):
+            b = QPushButton("  " + tr(key))
+            b.setObjectName("nav")
+            b.setCheckable(True)
+            b.setIcon(icon(key))
+            b.setIconSize(QSize(theme.px(20), theme.px(20)))
+            self.nav.addButton(b, i)
+            col.addWidget(b)
+        self.nav.idClicked.connect(self.open)
+        col.addStretch()
+        self.progress = label(kind="frame", wrap=True)
+        self.meter = Meter(on_frame=True, width=15, height=26)
+        col.addWidget(self.progress)
+        col.addSpacing(theme.px(6))
+        col.addWidget(self.meter)
+        return side
+
+    def show_progress(self):
+        """One contact for each lesson; it lights up when every step has been seen."""
+        page = self.pages[1]
+        seen = page.seen()
+        steps = [[f"{x['id']}.{k}" in seen for k in range(len(x["steps"]))] for x in page.lessons]
+        self.progress.setText(tr("progress", n=sum(map(sum, steps)), all=sum(map(len, steps))))
+        self.meter.show_values([True if all(x) else None for x in steps])
 
     def build_menu(self):
         bar = self.menuBar()
@@ -168,6 +214,8 @@ class Window(QMainWindow):
         for i, (key, _) in enumerate(PAGES):
             add(m, tr(key), lambda i=i: self.open(i), f"Ctrl+{i + 1}")
         m.addSeparator()
+        add(m, tr("switch"), lambda: self.set_family(10 - self.family), "Ctrl+I")
+        m.addSeparator()
         add(m, tr("next_step"), lambda: self.step(1), "Alt+Right")
         add(m, tr("prev_step"), lambda: self.step(-1), "Alt+Left")
         m.addSeparator()
@@ -180,24 +228,55 @@ class Window(QMainWindow):
 
     # ---------------------------------------------------------------- the current address
     def show_net(self, net, rows=None, focus=None):
+        six = ":" in net
+        extra = {"prefix": self.board.prefix} if six == (self.board.family == 6) else {}
         try:
-            info = ask("inspect", self.lang, net=net, prefix=self.board.prefix)
+            info = ask("inspect", self.lang, net=net, **extra)
         except EngineError as e:
             self.error.setText(str(e))
             return False
         self.error.setText("")
         self.info = info
-        self.board.show_net(info["value"], info["prefix"], rows, focus)
-        for lab, key, n in zip(self.legend, ("net_bits", "host_bits"), (info["prefix"], 32 - info["prefix"])):
+        family, prefix = info["family"], info["prefix"]
+        self.board.show_net(number_of(info["value"]), prefix, family, rows, focus, info.get("hidden", ()))
+        self.entry.setFixedWidth(theme.px(290 if family == 4 else 470))
+        rest = "host_bits" if family == 4 else "iid_bits64" if prefix == 64 else "iid_bits"
+        for lab, key, n in zip(self.legend, ("net_bits", rest), (prefix, self.board.bits - prefix)):
             lab.setText(tr(key, n=n))
+        self.legend[1].concept = "host" if family == 4 else "interface-id"
         if not self.entry.hasFocus() or not self.entry.isModified():
-            self.entry.setText(self.board.text())
-        page = self.pages[self.page]
+            self.entry.setText(f"{info['address']}/{prefix}")
         if self.page == 0:
-            self.net = self.board.text()
-            self.store.setValue("net", self.net)
-        page.net_changed(info)
+            self.nets[family] = f"{info['address']}/{prefix}"
+            self.store.setValue(f"net{family}", self.nets[family])
+            if family != self.family:
+                self.set_family(family, keep=True)
+        self.pages[self.page].net_changed(info)
         return True
+
+    def set_family(self, family, keep=False):
+        """Switch between IPv4 and IPv6. `keep`: the board already shows the new address."""
+        if family == self.family:
+            return
+        self.family = family
+        self.store.setValue("family", family)
+        self.switch.button(family).setChecked(True)
+        self.refresh(self.page)
+        self.refresh(1)
+        self.show_progress()
+        if not keep:
+            self.open(self.page)
+
+    def refresh(self, i):
+        """Pages belong to one IP version; build the page again if it is for the other."""
+        if self.pages[i].family == self.family:
+            return
+        old, self.pages[i] = self.pages[i], PAGES[i][1](self)
+        self.stack.insertWidget(i, self.pages[i])
+        self.stack.removeWidget(old)
+        old.deleteLater()
+        if i == self.page:
+            self.stack.setCurrentIndex(i)
 
     def board_moved(self, *_):
         self.entry.setModified(False)
@@ -209,7 +288,7 @@ class Window(QMainWindow):
     def settle(self):
         self.entry.setModified(False)
         if self.show_net(self.entry.text()):
-            self.entry.setText(self.board.text())
+            self.entry.setText(f"{self.info['address']}/{self.info['prefix']}")
 
     def focus_entry(self):
         if not self.panel.isVisible():
@@ -219,18 +298,21 @@ class Window(QMainWindow):
 
     def show_board(self, on):
         self.panel.setVisible(on)
+        self.air.setVisible(not on)
 
     # ---------------------------------------------------------------- moving around
     def open(self, i):
         self.page = i
+        self.refresh(i)
         self.nav.button(i).setChecked(True)
         self.stack.setCurrentIndex(i)
         self.entry.setModified(False)
         self.error.setText("")
         self.show_board(self.pages[i].board)
         if i == 0:
-            self.show_net(self.net, ["mask", "network"], None)
+            self.show_net(self.nets[self.family], ["mask", "network"], None)
         self.pages[i].opened()
+        self.show_progress()
 
     def step(self, d):
         if self.page != 1:
@@ -288,16 +370,19 @@ class Window(QMainWindow):
         depth = segments([tr("simple"), tr("in_depth")], int(self.deep), lambda i: None)
         for key, w in (("language", lang), ("theme", look), ("text_size", size), ("level_text", depth)):
             form.addRow(tr(key), w)
+        moving = QCheckBox(tr("motion"))
+        moving.setChecked(self.motion)
+        form.addRow("", moving)
         box.addLayout(form)
 
         def wipe():
-            for key in ("seen", "lesson"):
+            for key in ("seen", "lesson4", "lesson6"):
                 self.store.remove(key)
             self.pages[1].at = (0, 0)
             self.pages[1].fill_list()
-            p = self.pages[3]
-            p.correct = p.total = p.streak = 0
-            p.score.setText("")
+            self.results.clear()
+            self.pages[3].show_score()
+            self.show_progress()
             self.statusBar().showMessage(tr("cleared"), 4000)
         box.addWidget(button(tr("clear"), wipe))
         row = QHBoxLayout()
@@ -305,7 +390,8 @@ class Window(QMainWindow):
         row.addWidget(button(tr("close"), d.accept, "main"))
         box.addLayout(row)
         d.exec()
-        new = dict(lang=lang.currentData(), theme=look.currentData(), size_=size.currentData(), deep=bool(depth.group.checkedId()))
+        new = dict(lang=lang.currentData(), theme=look.currentData(), size_=size.currentData(), deep=bool(depth.group.checkedId()),
+                   motion=moving.isChecked())
         new = {k: v for k, v in new.items() if v != getattr(self, k)}
         if new:
             self.change(**new)
@@ -317,12 +403,13 @@ class Window(QMainWindow):
 
     def save_board(self):
         folder = QStandardPaths.writableLocation(QStandardPaths.PicturesLocation)
-        name = self.board.text().replace("/", "_")
+        name = self.board.text().replace("/", "_").replace(":", "-")
         path, _ = QFileDialog.getSaveFileName(self, tr("save_board"), os.path.join(folder, f"subnetz-{name}.png"), "PNG (*.png)")
         if path:
             self.statusBar().showMessage(tr("saved" if self.write_board(path) else "save_failed", x=path), 6000)
 
     def write_board(self, path):
+        self.board.settle()
         image = QPixmap(self.board.size() * 2)
         image.setDevicePixelRatio(2)
         self.board.render(image)

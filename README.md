@@ -1,11 +1,14 @@
 # subnetz
 
-**Learn IPv4 addressing and subnetting by moving the bits yourself.**
+**Learn IPv4 and IPv6 addressing by moving the bits yourself.**
 
 An address is drawn as four network connectors with eight contacts each. Press a contact to turn a bit over,
 drag the border to change the prefix, and watch the network, the hosts and the broadcast address follow.
+Switch to IPv6 and the board shows 128 bits in two rows: the prefix above, the interface identifier below.
 
 ![The workbench](https://raw.githubusercontent.com/bayramkotan/subnetz/main/docs/workbench.png)
+
+![IPv6](https://raw.githubusercontent.com/bayramkotan/subnetz/main/docs/ipv6.png)
 
 ## Install
 
@@ -21,11 +24,12 @@ Portable builds for Windows, macOS and Linux are attached to every
 ## What is inside
 
 - **Workbench**: every fact about an address, where it sits in its block, and how the network was found, step by step.
-- **Lessons**: 11 lessons in 41 steps, from a single bit to longest prefix match. Each step has a simple and an
-  in-depth explanation, and many have a small task on the board.
-- **Divide**: cut a network in half with a click, join the halves again, or fit networks by host count (VLSM).
-- **Practice**: 13 kinds of questions without end, three levels, and a worked solution for every answer.
-- **Concepts**: 38 concepts from ARP to wildcard masks, each with its RFC. Every underlined term opens its card.
+- **Lessons**: 22 lessons in 80 steps. IPv4 goes from a single bit to longest prefix match; IPv6 from spelling an
+  address to SLAAC, Neighbour Discovery, NAT64 and security. Each step has a simple and an in-depth explanation, and
+  many have a small task on the board.
+- **Divide**: cut a network in half with a click, into equal parts, or by host count (VLSM), and join the halves again.
+- **Practice**: 21 kinds of questions without end, three levels, and a worked solution for every answer.
+- **Concepts**: 72 concepts from ARP to 464XLAT, each with its RFC. Every underlined term opens its card.
 
 English and Turkish, six themes, adjustable text size, full keyboard use. Nothing is sent anywhere; the app goes
 online only when you ask it to check for updates.
@@ -45,6 +49,9 @@ subnetz same 10.0.0.5/24 10.0.1.5
 subnetz route 10.1.5.20 0.0.0.0/0 10.1.0.0/16 10.1.5.0/24
 subnetz learn mask
 subnetz explain cidr
+subnetz 2001:db8:a:1::25/64
+subnetz split 2001:db8:a::/48 --to 56
+subnetz eui64 00:1a:2b:3c:4d:5e 2001:db8:a:1::/64
 subnetz quiz --kind network --level 2
 ```
 
@@ -68,12 +75,14 @@ from subnetz.engine import ask
 ask("inspect", net="192.168.10.77/26")["network"]
 ```
 
-Operations: `inspect`, `split`, `vlsm`, `summarize`, `same`, `route`, `quiz`, `check`, `lessons`, `concepts`, `cli`.
+IPv6 numbers do not fit into JavaScript numbers, so sizes come as decimal text and addresses as 32 hexadecimal digits.
+
+Operations: `inspect`, `split`, `vlsm`, `summarize`, `same`, `route`, `eui64`, `quiz`, `check`, `lessons`, `concepts`, `cli`.
 
 ## Türkçe
 
-subnetz, IPv4 adreslerini ve alt ağları bitleri kendin oynatarak öğreten bir masaüstü uygulamasıdır. 11 ders,
-sınırsız alıştırma, ağ bölme ve VLSM tezgâhı, 38 kavram içerir. Arayüz ve dersler Türkçe ve İngilizcedir.
+subnetz, IPv4 ve IPv6 adreslerini bitleri kendin oynatarak öğreten bir masaüstü uygulamasıdır. 22 ders,
+sınırsız alıştırma, ağ bölme ve VLSM tezgâhı, 72 kavram içerir. Arayüz ve dersler Türkçe ve İngilizcedir.
 
 ## Development
 

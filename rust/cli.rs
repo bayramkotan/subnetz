@@ -1,5 +1,5 @@
 //! The command line, shared word for word by the pip, npm and cargo packages.
-use crate::content::{self, plain, text};
+use crate::content::{self, fill, plain, text};
 use crate::ops::{dispatch, get};
 use serde_json::{json, Value};
 
@@ -58,10 +58,12 @@ pub fn run(args: &[String], lang: &str) -> (i32, String) {
             json!({"op": if opt("answer").is_some() { "check" } else { "quiz" }, "kind": opt("kind").unwrap_or("mixed"),
                    "level": num("level").unwrap_or(1), "seed": seed, "answer": opt("answer")})
         }
+        ("eui64", [mac]) => json!({"op": "eui64", "mac": mac}),
+        ("eui64", [mac, net]) => json!({"op": "eui64", "mac": mac, "net": net}),
         ("learn", _) => return learn(rest, lang),
         ("explain", [id]) => return explain(id, lang),
         // a bare address is the most common wish: subnetz 10.0.0.1/8
-        (a, []) if a.starts_with(|c: char| c.is_ascii_digit()) => json!({"op": "inspect", "net": a}),
+        (a, []) if a.contains(':') || a.starts_with(|c: char| c.is_ascii_digit()) => json!({"op": "inspect", "net": a}),
         _ => return usage(),
     };
     let mut request = request;
@@ -75,6 +77,30 @@ pub fn run(args: &[String], lang: &str) -> (i32, String) {
     }
     let list = |v: &Value| v.as_array().into_iter().flatten().map(row).collect::<Vec<_>>().join("\n");
     let out = match request["op"].as_str().unwrap() {
+        "inspect" if v["family"] == 6 => {
+            let mut s = vec![];
+            for k in ["address", "full", "prefix", "network", "first", "last", "role_name", "scope_name", "nets64",
+                      "solicited", "mac", "inner_v4", "ptr"] {
+                let x = match &v[k] {
+                    Value::Null => continue,
+                    Value::String(x) if k == "scope_name" && !get(&v, "scope_block").is_empty() =>
+                        format!("{x} ({}, {})", get(&v, "scope_block"), get(&v, "scope_rfc")),
+                    Value::String(x) => x.clone(),
+                    x => x.to_string(),
+                };
+                let name = match k { "role_name" => "role", "scope_name" => "scope", "first" => "first_address",
+                                     "last" => "last_address", k => k };
+                s.push(format!("{:<22}{x}", t(name)));
+            }
+            s.push(format!("{:<22}2^{} = {}", t("size"), v["bits"], get(&v, "size")));
+            s.join("\n")
+        }
+        "eui64" => {
+            let f = |k: &str| fill(t(k), &[("mac", get(&v, "mac").into()), ("split", get(&v, "split").into()),
+                ("first", get(&v, "first").into()), ("fb", get(&v, "first_bits").into()), ("flip", get(&v, "flipped").into()),
+                ("lb", get(&v, "flipped_bits").into()), ("id", get(&v, "id").into())]);
+            format!("{}\n{}\n{}\n{}", f("eui_1"), f("eui_2"), f("eui_3"), get(&v, "cidr"))
+        }
         "inspect" => {
             let mut s = vec![];
             for k in ["address", "mask", "network"] {
@@ -94,9 +120,9 @@ pub fn run(args: &[String], lang: &str) -> (i32, String) {
         }
         "split" => {
             let shown = v["subnets"].as_array().map_or(0, Vec::len);
-            let more = v["count"].as_u64().unwrap() - shown as u64;
-            let tail = if more > 0 { format!("\n… +{more}") } else { String::new() };
-            format!("{} = {} × /{}\n{}{tail}", get(&v, "parent"), v["count"], v["subnets"][0]["prefix"], list(&v["subnets"]))
+            let count = v["count"].as_str().map_or_else(|| v["count"].to_string(), String::from);
+            let tail = if count != shown.to_string() { "\n…" } else { "" };
+            format!("{} = {count} × /{}\n{}{tail}", get(&v, "parent"), v["subnets"][0]["prefix"], list(&v["subnets"]))
         }
         "vlsm" => {
             let rows: Vec<String> = v["allocations"].as_array().unwrap().iter()
@@ -104,8 +130,8 @@ pub fn run(args: &[String], lang: &str) -> (i32, String) {
             let free: Vec<&str> = v["free"].as_array().unwrap().iter().map(|f| get(f, "cidr")).collect();
             format!("{}\n{}: {}", rows.join("\n"), t("free"), if free.is_empty() { "-".into() } else { free.join(", ") })
         }
-        "summarize" => format!("{}:\n{}\n{}: {}  (+{})", t("exact"), list(&v["exact"]), t("supernet"),
-                               get(&v["supernet"], "cidr"), v["extra"]),
+        "summarize" => format!("{}:\n{}\n{}: {}{}", t("exact"), list(&v["exact"]), t("supernet"), get(&v["supernet"], "cidr"),
+                               v["extra"].as_u64().map_or(String::new(), |x| format!("  (+{x})"))),
         "same" => format!("{}\n{}  |  {}", t(if v["same"] == true { "same" } else { "different" }),
                           get(&v, "network_a"), get(&v, "network_b")),
         "route" => {
@@ -132,6 +158,9 @@ pub fn run(args: &[String], lang: &str) -> (i32, String) {
 }
 
 fn row(n: &Value) -> String {
+    if n["usable"].is_null() {
+        return format!("{:<30}{} - {}", get(n, "cidr"), get(n, "first"), get(n, "last"));
+    }
     format!("{:<20}{:<16} - {:<16}{:>10}", get(n, "cidr"), get(n, "first"), get(n, "last"), n["usable"])
 }
 

@@ -36,7 +36,9 @@ fn known_answers() {
 fn bad_input_is_explained() {
     for (net, code) in [("", "empty"), ("1.2.3", "octet_count"), ("1.2.3.256", "octet_range"), ("1.2.3.x", "octet_chars"),
                         ("1.2.3.04", "leading_zero"), ("1.2.3.4/33", "prefix_range"), ("1.2.3.4/+8", "prefix_range"),
-                        ("1.2.3.4/255.0.255.0", "mask_gap"), ("::1", "ipv6"), ("1.2.3.99999999999", "octet_range")] {
+                        ("1.2.3.4/255.0.255.0", "mask_gap"), ("fe80::1%eth0", "v6_zone"), ("1::2::3", "v6_double"),
+                        ("1:2:3", "v6_count"), (":1:2:3:4:5:6:7", "v6_colon"), ("12345::", "v6_long"), ("1::g", "v6_digit"),
+                        ("1:2:3:4:5:6:7::8", "v6_many"), ("::1/129", "prefix6_range"), (":::", "v6_double"), ("1.2.3.99999999999", "octet_range")] {
         for lang in content::LANGS {
             let v = ask(json!({"op": "inspect", "net": net, "lang": lang}));
             assert_eq!(v["error"]["code"], code, "{net}");
@@ -82,9 +84,11 @@ fn longest_prefix_wins() {
 #[test]
 fn practice_questions_are_sound() {
     let mut yes = [0; 2];
+    let mut valid = [0; 2];
     for lang in content::LANGS {
         for kind in ["to_binary", "from_binary", "prefix_to_mask", "mask_to_prefix", "network", "broadcast", "host_count",
-                     "last_host", "same_network", "prefix_for_hosts", "subnet_count", "scope", "summarize"] {
+                     "last_host", "same_network", "prefix_for_hosts", "subnet_count", "scope", "summarize", "v6_shorten",
+                     "v6_expand", "v6_valid", "v6_type", "v6_network", "v6_subnets", "v6_eui64", "v6_solicited"] {
             for level in 1..=3 {
                 for seed in 0..300 {
                     let base = json!({"op": "quiz", "kind": kind, "level": level, "seed": seed, "lang": lang});
@@ -97,10 +101,13 @@ fn practice_questions_are_sound() {
                     c["answer"] = r["answer"].clone();
                     assert_eq!(ask(c.clone())["correct"], true, "{c}");
                     let all = format!("{q}{r}");
-                    for bad in ["{addr}", "{p}", "{b}", "{net", "{a}", "{hosts}", "{list}", "{n}"] {
+                    for bad in ["{addr}", "{p}", "{b}", "{net", "{a}", "{hosts}", "{list}", "{n}", "{x}", "{d}", "{digit}", "{ans}", "{bare}"] {
                         assert!(!all.contains(bad), "{all}");
                     }
                     assert!(!r["steps"].as_array().unwrap().is_empty());
+                    if kind == "v6_valid" {
+                        valid[(r["answer"] == "valid") as usize] += 1;
+                    }
                     if kind == "same_network" {
                         yes[(r["answer"] == "yes") as usize] += 1;
                     }
@@ -108,6 +115,7 @@ fn practice_questions_are_sound() {
             }
         }
     }
+    assert!(valid[0] > 600 && valid[1] > 600, "{valid:?}");
     assert!(yes[0] > 600 && yes[1] > 600, "{yes:?}");
 }
 
@@ -156,6 +164,75 @@ fn command_line() {
     assert_eq!(run("nonsense", "en").0, 2);
     assert!(run("split 10.0.0.0/24 --to /26 --json", "en").1.contains("10.0.0.192/26"));
     assert!(run("quiz --seed 7 --lang tr", "en").1.contains("--seed 7"));
-    assert_eq!(run("learn", "en").1.lines().count(), 11);
+    assert_eq!(run("learn", "en").1.lines().count(), 22);
     assert!(run("explain mask", "tr").1.contains("RFC 950"));
+}
+
+#[test]
+fn v6_spelling() {
+    use subnetz::ip6::*;
+    for (long, want) in [("2001:0DB8:0000:0000:0000:FF00:0042:8329", "2001:db8::ff00:42:8329"), ("2001:db8:0:0:1:0:0:1", "2001:db8::1:0:0:1"),
+                         ("2001:db8:0:1:1:1:1:1", "2001:db8:0:1:1:1:1:1"), ("0:0:0:0:0:0:0:0", "::"), ("::FFFF:192.0.2.1", "::ffff:192.0.2.1"),
+                         ("1:0:0:0:0:0:0:0", "1::"), ("0:0:0:0:0:0:0:1", "::1"), ("1:2:3:4:5:6:7::", "1:2:3:4:5:6:7:0")] {
+        let a = parse(long).unwrap();
+        assert_eq!(short(a), want);
+        assert_eq!(parse(&short(a)).unwrap(), a);
+        assert_eq!(parse(&full(a)).unwrap(), a);
+        // hidden digits are exactly those missing from the short spelling
+        if !want.contains('.') {
+            let shown = want.chars().filter(char::is_ascii_hexdigit).count();
+            assert_eq!(32 - hidden(a).len(), shown, "{want}");
+        }
+    }
+}
+
+#[test]
+fn v6_facts() {
+    let v = ask(json!({"op": "inspect", "net": "fe80::21a:2bff:fe3c:4d5e/64"}));
+    assert_eq!(v["mac"], "00:1a:2b:3c:4d:5e");
+    assert_eq!(v["solicited"], "ff02::1:ff3c:4d5e");
+    assert_eq!(v["scope"], "link-local6");
+    let e = ask(json!({"op": "eui64", "mac": "00-1A-2B-3C-4D-5E"}));
+    assert_eq!(e["cidr"], "fe80::21a:2bff:fe3c:4d5e/64");
+    assert_eq!(ask(json!({"op": "eui64", "mac": "00:1a", "net": ""}))["error"]["code"], "mac");
+    assert_eq!(ask(json!({"op": "eui64", "mac": "001a2b3c4d5e", "net": "2001:db8::/48"}))["error"]["code"], "eui64_prefix");
+    for (a, kind) in [("2002:cb00:7105::1", "6to4"), ("64:ff9b::c633:6407", "nat64"), ("::", "unspecified"), ("::1", "loopback6"),
+                      ("fd00::1", "ula"), ("ff02::1", "multicast6"), ("2a02::1", "gua"), ("2001:db8::1", "documentation6"),
+                      ("2001:0:1::", "teredo"), ("4000::", "reserved6"), ("3fff::1", "documentation6"), ("2001:4860::", "gua")] {
+        assert_eq!(ask(json!({"op": "inspect", "net": a}))["scope"], kind, "{a}");
+    }
+    assert_eq!(ask(json!({"op": "inspect", "net": "2002:cb00:7105::1"}))["inner_v4"], "203.0.113.5");
+    assert_eq!(ask(json!({"op": "inspect", "net": "64:ff9b::c633:6407"}))["inner_v4"], "198.51.100.7");
+    let v = ask(json!({"op": "inspect", "net": "2001:db8::/32"}));
+    assert_eq!(v["nets64"], "4294967296");
+    assert_eq!(v["last"], "2001:db8:ffff:ffff:ffff:ffff:ffff:ffff");
+    assert_eq!(ask(json!({"op": "inspect", "net": "::/0"}))["size"], "340282366920938463463374607431768211456");
+    let ptr = ask(json!({"op": "inspect", "net": "2001:db8::1"}))["ptr"].as_str().unwrap().to_string();
+    assert!(ptr.starts_with("1.0.0.0.") && ptr.ends_with(".8.b.d.0.1.0.0.2.ip6.arpa"));
+}
+
+#[test]
+fn v6_blocks() {
+    use subnetz::ip6::{cover, Net6};
+    let v = ask(json!({"op": "split", "net": "2001:db8:a::/48", "to": 52}));
+    assert_eq!((v["count"].as_str(), v["subnets"][15]["cidr"].as_str()), (Some("16"), Some("2001:db8:a:f000::/52")));
+    let v = ask(json!({"op": "split", "net": "::/0", "to": 128, "limit": 2, "offset": u64::MAX}));
+    assert_eq!(v["subnets"][1]["network"], "0:0:0:1::");
+    assert_eq!(cover(0, u128::MAX), [Net6::new(0, 0)]);
+    assert_eq!(cover(1, u128::MAX).len(), 128);
+    assert_eq!(cover(u128::MAX, u128::MAX), [Net6::new(u128::MAX, 128)]);
+    let v = ask(json!({"op": "summarize", "nets": ["2001:db8:0:2::/64", "2001:db8:0:3::/64", "2001:db8:0:4::/64"]}));
+    assert_eq!((v["exact"][0]["cidr"].as_str(), v["exact"][1]["cidr"].as_str(), v["supernet"]["cidr"].as_str()),
+               (Some("2001:db8:0:2::/63"), Some("2001:db8:0:4::/64"), Some("2001:db8::/61")));
+    assert_eq!(ask(json!({"op": "summarize", "nets": ["::/1", "8000::/1"]}))["exact"][0]["cidr"], "::/0");
+    let v = ask(json!({"op": "route", "addr": "2001:db8:a:5::20", "routes": [{"net": "::/0"}, {"net": "2001:db8:a:5::/64"}, {"net": "2001:db8:a::/48"}]}));
+    assert_eq!(v["best"], 1);
+    for q in [json!({"op": "same", "a": "10.0.0.1", "b": "::1"}), json!({"op": "same", "a": "::1", "b": "10.0.0.1"}),
+              json!({"op": "summarize", "nets": ["::1", "10.0.0.1"]}), json!({"op": "route", "addr": "::1", "routes": [{"net": "10.0.0.0/8"}]})] {
+        assert_eq!(ask(q)["error"]["code"], "mixed_family");
+    }
+    assert_eq!(ask(json!({"op": "vlsm", "net": "::/48", "needs": [{"hosts": 3}]}))["error"]["code"], "vlsm6");
+    let run = |s: &str, lang| subnetz::cli::run(&s.split(' ').map(String::from).collect::<Vec<_>>(), lang);
+    assert!(run("::1", "tr").1.contains("Loopback"));
+    assert!(run("eui64 00:1a:2b:3c:4d:5e", "en").1.contains("(00000010)"));
 }

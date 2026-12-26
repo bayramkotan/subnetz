@@ -1,4 +1,4 @@
-//! subnetz: an IPv4 addressing and subnetting engine that explains its answers.
+//! subnetz: an IPv4 and IPv6 addressing and subnetting engine that explains its answers.
 //!
 //! Every front end (desktop, command line, Node, browser) talks to the same function, [`call`]:
 //! a JSON request goes in, a JSON answer comes out.
@@ -11,6 +11,7 @@
 pub mod cli;
 pub mod content;
 pub mod ip4;
+pub mod ip6;
 mod ops;
 mod quiz;
 

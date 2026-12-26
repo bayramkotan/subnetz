@@ -1,14 +1,14 @@
 [package]
 name = "subnetz"
-version = "0.0.1"
+version = "0.0.2"
 edition = "2021"
 rust-version = "1.87"
-description = "IPv4 addressing and subnetting engine that explains itself: inspect, split, VLSM, summarise, route lookup, lessons and practice"
+description = "IPv4 and IPv6 addressing engine that explains itself: inspect, split, VLSM, EUI-64, summarise, route lookup, lessons and practice"
 license = "MIT"
 authors = ["Bayram Kotan"]
 repository = "https://github.com/bayramkotan/subnetz"
 readme = "README.md"
-keywords = ["ipv4", "subnet", "cidr", "vlsm", "networking"]
+keywords = ["ipv4", "ipv6", "subnet", "cidr", "networking"]
 categories = ["network-programming", "command-line-utilities", "wasm"]
 include = ["/Cargo.toml", "/Cargo.lock", "/README.md", "/LICENSE", "/rust/**", "/content/**"]
 

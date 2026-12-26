@@ -1,4 +1,4 @@
-"""Screenshots without a screen: python tools/shot.py OUT.png [page] [lang] [theme] [lesson.step]"""
+"""Screenshots without a screen: python tools/shot.py OUT.png [page] [lang] [theme] [lesson.step] [4|6]"""
 import os
 import sys
 import tempfile
@@ -8,24 +8,26 @@ from PySide6.QtCore import QSettings  # noqa: E402
 
 from subnetz.app import Window, make_app  # noqa: E402
 
-out, page, lang, look, step = (sys.argv[1:] + [None] * 5)[:5]
+out, page, lang, look, step, family = (sys.argv[1:] + [None] * 6)[:6]
 app = make_app()
 store = QSettings(os.path.join(tempfile.mkdtemp(), "s.ini"), QSettings.IniFormat)
 store.setValue("lang", lang or "en")
 store.setValue("theme", look or "cat6")
+store.setValue("family", family or 4)
+store.setValue("motion", "false")
 if step:
-    store.setValue("lesson", step.replace(".", "/"))
+    store.setValue(f"lesson{family or 4}", step.replace(".", "/"))
 w = Window(store)
 w.resize(1320, 860)
 w.show()
 w.open(int(page or 0))
 if page == "2":
-    w.pages[2].fit()
+    w.pages[2].fit() if family != "6" else w.pages[2].cut_equal(3)
 if page == "3":
     p = w.pages[3]
     p.kind.setCurrentIndex(5)
     p.ask_new(7)
-    p.input.setText("10.0.0.1")
+    p.input.setText("10.0.0.1" if family != "6" else "2001:db8::")
     p.enter()
 app.processEvents()
 app.processEvents()

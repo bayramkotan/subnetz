@@ -1,20 +1,29 @@
-"""The board: an address as four connectors with eight contacts each, and a border you can drag."""
-from PySide6.QtCore import QPointF, QRectF, Qt, Signal
-from PySide6.QtGui import QPainter, QPainterPath, QPen
+"""Everything drawn by hand: the address board, the ruler, the divided block, the meter and the icons."""
+from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QVariantAnimation, Signal
+from PySide6.QtGui import QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
 from subnetz import theme
-from subnetz.engine import dotted
+from subnetz.engine import spell
 from subnetz.strings import tr
 
 
-def striped(p, rect, color):
-    """Host contacts look like the striped wire of a pair: white with a coloured tracer."""
+def blade(p, rect, color, solid, back):
+    """A contact: solid like the full wire of a pair, or striped like its partner."""
+    r = min(theme.px(3), rect.width() / 3)
+    path = QPainterPath()
+    path.addRoundedRect(rect, r, r)
+    if solid:
+        shine = QLinearGradient(rect.topLeft(), rect.bottomLeft())
+        shine.setColorAt(0, color.lighter(116))
+        shine.setColorAt(1, color)
+        p.fillPath(path, shine)
+        return
     p.save()
-    p.fillRect(rect, theme.color("white") if theme.color("bench").lightness() > 128 else theme.color("bench"))
-    p.setClipRect(rect)
-    step = theme.px(9)
-    p.setPen(QPen(color, step * 0.46))
+    p.fillPath(path, back)
+    p.setClipPath(path, Qt.IntersectClip)
+    step = max(5.0, min(theme.px(9), rect.width() * .62))
+    p.setPen(QPen(color, step * .5))
     y = rect.top() - rect.width()
     while y < rect.bottom() + rect.width():
         p.drawLine(QPointF(rect.left() - 2, y + rect.width() + 2), QPointF(rect.right() + 2, y - 2))
@@ -22,169 +31,277 @@ def striped(p, rect, color):
     p.restore()
     p.setPen(QPen(color, 1))
     p.setBrush(Qt.NoBrush)
-    p.drawRect(rect)
+    p.drawPath(path)
 
 
 class Board(QWidget):
+    """IPv4: four connectors with eight contacts. IPv6: two rows of four connectors with sixteen contacts."""
     changed = Signal()
 
     def __init__(self):
         super().__init__()
-        self.addr, self.prefix = 0xC0A80A4D, 26
-        self.rows, self.focus = [], None
+        self.family, self.addr, self.prefix = 4, 0xC0A80A4D, 26
+        self.rows, self.focus, self.hidden = [], None, ()
         self.cursor, self.hover, self.drag, self.keys = 31, None, False, False
+        self.shown = [0.0] * 32
+        self.border = None
+        self.move_ = QVariantAnimation(self)
+        self.move_.setDuration(190)
+        self.move_.setStartValue(0.0)
+        self.move_.setEndValue(1.0)
+        self.move_.setEasingCurve(QEasingCurve.OutCubic)
+        self.move_.valueChanged.connect(self.glide)
         self.setMouseTracking(True)
         self.setFocusPolicy(Qt.StrongFocus)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.restyle()
+        self.settle()
 
+    @property
+    def bits(self):
+        return 32 if self.family == 4 else 128
+
+    def bit(self, i):
+        return self.addr >> (self.bits - 1 - i) & 1
+
+    # ---------------------------------------------------------------- state
     def restyle(self):
-        self.setFixedHeight(theme.px(232 + 26 * len(self.rows)))
-        self.setAccessibleName(tr("board_name", p=self.prefix))
+        self.setFixedHeight(theme.px(236 + 26 * len(self.rows) if self.family == 4 else 292))
+        self.setAccessibleName(tr("board_name", n=self.bits, p=self.prefix))
         self.update()
 
-    def show_net(self, addr, prefix, rows=None, focus=None):
-        self.addr, self.prefix = addr, prefix
-        if rows is not None:
-            self.rows, self.focus = rows, focus
+    def settle(self):
+        """Jump to the final picture without moving."""
+        self.move_.stop()
+        self.shown = [float(self.bit(i)) for i in range(self.bits)]
+        self.border = None
         self.restyle()
 
+    def glide(self, t):
+        self.shown = [a + (self.bit(i) - a) * t for i, a in enumerate(self.from_)]
+        if self.border_from is not None:
+            self.border = self.border_from + (self.place(self.prefix)[1] - self.border_from) * t if t < 1 else None
+        self.update()
+
+    def show_net(self, addr, prefix, family=4, rows=None, focus=None, hidden=()):
+        same = family == self.family
+        old = self.place(self.prefix) if self.width() > 200 else None
+        old_x = self.border if self.border is not None else old[1] if old else None
+        self.family, self.addr, self.prefix, self.hidden = family, addr, prefix, frozenset(hidden)
+        if rows is not None:
+            self.rows, self.focus = rows if family == 4 else [], focus
+        self.cursor = min(self.cursor, self.bits - 1)
+        if not same or not theme.motion or not self.isVisible():
+            if not same:
+                self.cursor = self.bits - 1
+            return self.settle()
+        self.move_.stop()
+        self.from_ = list(self.shown)
+        now = self.place(prefix)
+        self.border_from = old_x if old and old[0] == now[0] and not self.drag else None
+        self.border = self.border_from
+        self.restyle()
+        self.move_.start()
+
     # ---------------------------------------------------------------- geometry
-    def geometry_(self):
-        left, gap, pad = theme.px(82), theme.px(18), theme.px(9)
-        jack = (self.width() - left - theme.px(22) - 3 * gap) / 4
-        return left, gap, pad, jack, (jack - 2 * pad) / 8
+    def layout_(self):
+        px = theme.px
+        left, gap = px(102), px(20)
+        jack = (self.width() - left - px(26) - 3 * gap) / 4
+        n = 8 if self.family == 4 else 16
+        pad = px(10) if n == 8 else px(7)
+        return left, gap, jack, pad, n, (jack - 2 * pad) / n
+
+    def line(self, row):
+        """Top of a row of connectors."""
+        return theme.px(30) + row * theme.px(130)
 
     def cell(self, i):
-        left, gap, pad, jack, w = self.geometry_()
-        return left + (i // 8) * (jack + gap) + pad + (i % 8) * w, w
+        """Left edge, width and row of contact i."""
+        left, gap, jack, pad, n, w = self.layout_()
+        row, i = divmod(i, 4 * n)
+        inner = 0 if n == 8 else (i % 16 // 4 - 1.5) * theme.px(2)      # a hair of space between hexadecimal digits
+        return left + i // n * (jack + gap) + pad + i % n * w + inner, w, row
 
-    def border_x(self, prefix=None):
-        n = self.prefix if prefix is None else prefix
-        left, gap, _, jack, _ = self.geometry_()
-        if n % 8 == 0:
-            return left + (n // 8) * (jack + gap) - gap / 2
-        return self.cell(n)[0]
+    def place(self, prefix):
+        """Row and x of the border after `prefix` bits."""
+        left, gap, jack, _, n, _ = self.layout_()
+        row = min(max(prefix - 1, 0) // (4 * n), 1) if n == 16 else 0
+        i = prefix - row * 4 * n
+        if i % n == 0:
+            return row, left + i // n * (jack + gap) - gap / 2
+        return row, self.cell(prefix)[0]
+
+    def jack_height(self):
+        return theme.px(122 + 26 + 26 * len(self.rows)) if self.family == 4 else theme.px(74)
 
     def bit_at(self, pos):
-        if theme.px(34) <= pos.y() <= theme.px(170):
-            for i in range(32):
-                x, w = self.cell(i)
-                if x <= pos.x() < x + w:
-                    return i
+        for i in range(self.bits):
+            x, w, row = self.cell(i)
+            top = self.line(row)
+            if x <= pos.x() < x + w and top <= pos.y() <= top + (theme.px(138) if self.family == 4 else theme.px(74)):
+                return i
         return None
 
-    def octet_at(self, pos):
-        left, gap, _, jack, _ = self.geometry_()
-        if pos.y() > self.height() - theme.px(56):
-            for o in range(4):
-                if 0 <= pos.x() - left - o * (jack + gap) <= jack:
-                    return o
+    def digit_at(self, pos):
+        """The octet or hexadecimal digit under the mouse, as (shift, highest value)."""
+        left, gap, jack, _, _, _ = self.layout_()
+        if self.family == 4:
+            if pos.y() > self.line(0) + self.jack_height():
+                for o in range(4):
+                    if 0 <= pos.x() - left - o * (jack + gap) <= jack:
+                        return 24 - 8 * o, 255
+            return None
+        for d in range(32):
+            x, w, row = self.cell(4 * d)
+            y = self.line(row) + self.jack_height()
+            if x <= pos.x() < x + 4 * w and y <= pos.y() < y + theme.px(40):
+                return 124 - 4 * d, 15
         return None
 
     # ---------------------------------------------------------------- painting
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
-        self.paint(p)
-
-    def paint(self, p):
         px, col = theme.px, theme.color
-        p.fillRect(self.rect(), col("plate"))
-        left, gap, pad, jack, w = self.geometry_()
-        ink, muted = col("ink"), col("muted")
-        top, foot = px(52), px(142)
+        p.fillRect(self.rect(), col("frame"))
+        left, gap, jack, _, n, _ = self.layout_()
+        for g in range(4 if n == 8 else 8):
+            x, top = left + g % 4 * (jack + gap), self.line(g // 4)
+            self.connector(p, x, top, jack, self.jack_height())
+        for i in range(self.bits):
+            self.contact(p, i)
+        (self.octets if n == 8 else self.hexes)(p)
+        self.edge(p)
 
-        p.setFont(theme.font(14))
-        p.setPen(muted)
-        p.drawText(QRectF(px(16), px(142), left - px(20), px(26)), Qt.AlignVCenter, tr("row_addr"))
+    def connector(self, p, x, top, w, h):
+        lip, mid, half = theme.px(8), x + w / 2, w * .17
+        r = theme.px(7)
+        body = QPainterPath()
+        body.addRoundedRect(QRectF(x, top, w, h), r, r)
+        latch = QPainterPath()
+        latch.addRoundedRect(QRectF(mid - half, top - lip, 2 * half, 2 * lip), theme.px(4), theme.px(4))
+        p.fillPath(body.united(latch), theme.color("jack"))
 
-        for o in range(4):
-            x = left + o * (jack + gap)
-            shell = QPainterPath()
-            y0, y1, notch, mid = px(28), px(172) + px(26) * len(self.rows), px(9), x + jack / 2
-            shell.moveTo(x, y0 + notch)
-            for a, b in ((mid - jack * .2, y0 + notch), (mid - jack * .2, y0), (mid + jack * .2, y0),
-                         (mid + jack * .2, y0 + notch), (x + jack, y0 + notch), (x + jack, y1), (x, y1)):
-                shell.lineTo(a, b)
-            shell.closeSubpath()
-            p.setPen(QPen(col("rule"), 1.5))
-            p.setBrush(col("bench"))
-            p.drawPath(shell)
-            value = self.addr >> (24 - 8 * o) & 255
-            p.setPen(ink)
-            p.setFont(theme.font(31, True, True))
-            base = QRectF(x, self.height() - px(54), jack, px(42))
-            p.drawText(base, Qt.AlignCenter, str(value))
-            p.setFont(theme.font(13, mono=True))
-            p.setPen(muted)
-            p.drawText(base.adjusted(0, 0, -px(4), 0), Qt.AlignRight | Qt.AlignVCenter, f"{value:02X}")
-            if o < 3:
-                p.setPen(ink)
-                p.setFont(theme.font(31, True, True))
-                p.drawText(QRectF(x + jack, base.y(), gap, base.height()), Qt.AlignCenter, ".")
-
-        for i in range(32):
-            x, w = self.cell(i)
-            on = self.addr >> (31 - i) & 1
-            network = i < self.prefix
-            dim = self.focus and not self.focus[0] <= i < self.focus[1]
-            blade = QRectF(x + w * .2, top if on else foot - px(20), w * .6, foot - top if on else px(20))
-            p.setOpacity(.38 if dim else 1)
-            if network:
-                p.fillRect(blade, col("net"))
-            else:
-                striped(p, blade, col("host"))
-            p.setFont(theme.font(11 if w > px(20) else 9))
-            p.setPen(ink if on else muted)
-            p.drawText(QRectF(x - 6, px(36), w + 12, px(15)), Qt.AlignCenter, str(1 << (7 - i % 8)))
+    def contact(self, p, i):
+        px, col = theme.px, theme.color
+        x, w, row = self.cell(i)
+        four = self.family == 4
+        top = self.line(row) + px(24 if four else 17)
+        foot = self.line(row) + px(118 if four else 68)
+        on = self.bit(i)
+        network = i < self.prefix
+        dim = self.focus and not self.focus[0] <= i < self.focus[1]
+        slot = QRectF(x + w * .19, top, w * .62, foot - top)
+        path = QPainterPath()
+        path.addRoundedRect(slot, min(px(3), slot.width() / 3), min(px(3), slot.width() / 3))
+        p.fillPath(path, col("slot"))
+        p.setOpacity(.3 if dim else 1)
+        short = px(15 if four else 9)
+        h = short + (foot - top - short) * self.shown[i]
+        blade(p, QRectF(slot.x(), foot - h, slot.width(), h), col("f_net" if network else "f_host"), network, col("frame"))
+        p.setFont(theme.font(11 if four and w > px(20) else 9))
+        p.setPen(col("f_ink") if on else col("f_muted"))
+        worth = 1 << (7 - i % 8) if four else 1 << (3 - i % 4)
+        p.drawText(QRectF(x - 6, self.line(row) + px(6 if four else 3), w + 12, px(14)), Qt.AlignCenter, str(worth))
+        if four:
             p.setFont(theme.font(17, bool(on), True))
-            p.drawText(QRectF(x, foot + px(2), w, px(24)), Qt.AlignCenter, str(on))
-            p.setOpacity(1)
-            if i == self.hover or (self.keys and self.hasFocus() and i == self.cursor):
-                p.setPen(QPen(ink, 1.5))
-                p.setBrush(Qt.NoBrush)
-                p.drawRect(QRectF(x + 1, px(35), w - 2, foot - px(9)))
+            p.drawText(QRectF(x, foot + px(3), w, px(24)), Qt.AlignCenter, str(on))
+        p.setOpacity(1)
+        if i == self.hover or (self.keys and self.hasFocus() and i == self.cursor):
+            p.setPen(QPen(col("f_ink"), 1.5))
+            p.setBrush(Qt.NoBrush)
+            p.drawRoundedRect(QRectF(x + w * .06, top - px(4), w * .88, foot - top + px(8)), 3, 3)
 
+    def caption(self, p, y, text, h=24):
+        p.setFont(theme.font(14))
+        p.setPen(theme.color("f_muted"))
+        p.drawText(QRectF(theme.px(30), y, theme.px(70), theme.px(h)), Qt.AlignVCenter, text)
+
+    def octets(self, p):
+        px, col = theme.px, theme.color
+        left, gap, jack, _, _, _ = self.layout_()
+        first = self.line(0) + px(121)
+        self.caption(p, first, tr("row_addr"))
         mask = 0xFFFFFFFF << (32 - self.prefix) & 0xFFFFFFFF
         for r, row in enumerate(self.rows):
-            bits, y = (mask if row == "mask" else self.addr & mask), px(170 + 26 * r)
-            p.setFont(theme.font(14))
-            p.setPen(muted)
-            p.drawText(QRectF(px(16), y, left - px(20), px(24)), Qt.AlignVCenter, tr("row_" + row))
+            bits, y = (mask if row == "mask" else self.addr & mask), first + px(26) * (r + 1)
+            self.caption(p, y, tr("row_" + row))
             for i in range(32):
-                x, w = self.cell(i)
+                x, w, _ = self.cell(i)
                 on = bits >> (31 - i) & 1
                 p.setFont(theme.font(17, bool(on), True))
-                p.setPen(col("green") if on else muted)
+                p.setPen(col("f_green") if on else col("f_muted"))
                 p.drawText(QRectF(x, y, w, px(24)), Qt.AlignCenter, str(on))
+        y = self.line(0) + self.jack_height() + px(3)
+        for o in range(4):
+            x, value = left + o * (jack + gap), self.addr >> (24 - 8 * o) & 255
+            box = QRectF(x, y, jack, px(46))
+            p.setFont(theme.font(35, True, True))
+            p.setPen(col("f_ink"))
+            p.drawText(box, Qt.AlignCenter, str(value))
+            if o < 3:
+                p.drawText(QRectF(x + jack, y, gap, px(46)), Qt.AlignCenter, ".")
+            p.setFont(theme.font(13, mono=True))
+            p.setPen(col("f_muted"))
+            p.drawText(box.adjusted(0, px(6), -px(8), 0), Qt.AlignRight | Qt.AlignVCenter, f"{value:02X}")
 
-        x = self.border_x()
-        p.setPen(QPen(ink, px(3)))
-        p.drawLine(QPointF(x, px(22)), QPointF(x, self.height() - px(58)))
-        tag = QRectF(x - px(23), px(3), px(46), px(23))
+    def hexes(self, p):
+        px, col = theme.px, theme.color
+        left, gap, jack, _, _, _ = self.layout_()
+        for row, key in enumerate(("row_prefix", "row_iid")):
+            self.caption(p, self.line(row) + px(26), tr(key))
+            y = self.line(row) + self.jack_height() + px(1)
+            for d in range(16 * row, 16 * row + 16):
+                x, w, _ = self.cell(4 * d)
+                faint = d in self.hidden
+                p.setFont(theme.font(26, not faint, True))
+                p.setPen(col("f_muted") if faint else col("f_ink"))
+                p.setOpacity(.55 if faint else 1)
+                p.drawText(QRectF(x, y, 4 * w, px(36)), Qt.AlignCenter, f"{self.addr >> (124 - 4 * d) & 15:x}")
+            p.setOpacity(1)
+            p.setPen(col("f_muted"))
+            p.setFont(theme.font(24, True, True))
+            for g in range(4 if row == 0 else 3):
+                p.drawText(QRectF(left + g * (jack + gap) + jack, y - px(2), gap, px(36)), Qt.AlignCenter, ":")
+
+    def edge(self, p):
+        px, col = theme.px, theme.color
+        row, x = self.place(self.prefix)
+        if self.border is not None:
+            x = self.border
+        top = self.line(row)
+        color = col("f_host") if self.drag or self.hover == "border" else col("f_ink")
+        p.setPen(QPen(color, px(3), Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(QPointF(x, top - px(6)), QPointF(x, top + self.jack_height() + px(5)))
+        tag = QRectF(x - px(26), top - px(28), px(52), px(24))
         tag.moveLeft(max(px(2), min(tag.left(), self.width() - tag.width() - px(2))))
         p.setPen(Qt.NoPen)
-        p.setBrush(col("host") if self.drag or self.hover == "border" else ink)
-        p.drawRoundedRect(tag, 3, 3)
-        p.setPen(col("bench"))
+        p.setBrush(color)
+        p.drawRoundedRect(tag, px(5), px(5))
+        p.setPen(col("frame"))
         p.setFont(theme.font(16, True, True))
         p.drawText(tag, Qt.AlignCenter, f"/{self.prefix}")
 
     # ---------------------------------------------------------------- interaction
     def put(self, addr, prefix):
-        addr &= 0xFFFFFFFF
-        prefix = max(0, min(32, prefix))
+        addr &= (1 << self.bits) - 1
+        prefix = max(0, min(self.bits, prefix))
         if (addr, prefix) != (self.addr, self.prefix):
-            self.addr, self.prefix = addr, prefix
-            self.restyle()
+            self.show_net(addr, prefix, self.family)
             self.changed.emit()
 
     def near_border(self, pos):
-        x = self.border_x()
-        if pos.y() < theme.px(30):
-            return abs(pos.x() - max(theme.px(25), min(x, self.width() - theme.px(25)))) < theme.px(26)
-        return abs(pos.x() - x) < theme.px(6) and pos.y() < self.height() - theme.px(56)
+        px = theme.px
+        row, x = self.place(self.prefix)
+        y = pos.y() - self.line(row)
+        if -px(29) <= y < -px(3):
+            return abs(pos.x() - max(px(28), min(x, self.width() - px(28)))) < px(29)
+        return abs(pos.x() - x) < px(5) and 0 <= y < self.jack_height()
+
+    def border_for(self, pos):
+        rows = 1 if self.family == 4 else 2
+        row = min(range(rows), key=lambda r: abs(self.line(r) + theme.px(35) - pos.y()))
+        return min((n for n in range(self.bits + 1) if self.place(n)[0] == row), key=lambda n: abs(self.place(n)[1] - pos.x()))
 
     def mousePressEvent(self, e):
         if e.button() != Qt.LeftButton:
@@ -193,21 +310,23 @@ class Board(QWidget):
             self.drag = True
         elif (i := self.bit_at(e.position())) is not None:
             self.cursor = i
-            self.put(self.addr ^ 1 << (31 - i), self.prefix)
+            self.put(self.addr ^ 1 << (self.bits - 1 - i), self.prefix)
         self.update()
 
     def mouseMoveEvent(self, e):
         pos = e.position()
         if self.drag:
-            self.put(self.addr, min(range(33), key=lambda n: abs(self.border_x(n) - pos.x())))
+            self.put(self.addr, self.border_for(pos))
             return
         self.hover = "border" if self.near_border(pos) else self.bit_at(pos)
         self.setCursor(Qt.SplitHCursor if self.hover == "border" else
-                       Qt.PointingHandCursor if self.hover is not None else Qt.ArrowCursor)
+                       Qt.PointingHandCursor if self.hover is not None else
+                       Qt.SizeVerCursor if self.digit_at(pos) else Qt.ArrowCursor)
         if isinstance(self.hover, int):
             i = self.hover
-            side = tr("bit_net") if i < self.prefix else tr("bit_host")
-            QToolTip.showText(e.globalPosition().toPoint(), f"{tr('bit_tip', i=i + 1, w=1 << (7 - i % 8))} ({side})", self)
+            side = tr("bit_net") if i < self.prefix else tr("bit_host" if self.family == 4 else "bit_iid")
+            worth = 1 << (7 - i % 8) if self.family == 4 else 1 << (3 - i % 4)
+            QToolTip.showText(e.globalPosition().toPoint(), f"{tr('bit_tip', i=i + 1, w=worth)} ({side})", self)
         self.update()
 
     def mouseReleaseEvent(self, _):
@@ -219,22 +338,24 @@ class Board(QWidget):
         self.update()
 
     def wheelEvent(self, e):
-        o = self.octet_at(e.position())
+        digit = self.digit_at(e.position())
         turn = (e.angleDelta().y() > 0) - (e.angleDelta().y() < 0)
-        if o is None or not turn:
+        if digit is None or not turn:
             e.ignore()
             return
-        shift = 24 - 8 * o
-        value = (self.addr >> shift & 255) + turn
-        if 0 <= value <= 255:
-            self.put(self.addr & ~(255 << shift) | value << shift, self.prefix)
+        shift, top = digit
+        value = (self.addr >> shift & top) + turn
+        if 0 <= value <= top:
+            self.put(self.addr & ~(top << shift) | value << shift, self.prefix)
 
     def keyPressEvent(self, e):
         k, self.keys = e.key(), True
         if k in (Qt.Key_Left, Qt.Key_Right) and not e.modifiers() & Qt.AltModifier:
-            self.cursor = max(0, min(31, self.cursor + (1 if k == Qt.Key_Right else -1)))
+            self.cursor = max(0, min(self.bits - 1, self.cursor + (1 if k == Qt.Key_Right else -1)))
+        elif k in (Qt.Key_Up, Qt.Key_Down) and self.family == 6:
+            self.cursor = self.cursor % 64 + (64 if k == Qt.Key_Down else 0)
         elif k == Qt.Key_Space:
-            self.put(self.addr ^ 1 << (31 - self.cursor), self.prefix)
+            self.put(self.addr ^ 1 << (self.bits - 1 - self.cursor), self.prefix)
         elif k in (Qt.Key_Plus, Qt.Key_Minus):
             self.put(self.addr, self.prefix + (1 if k == Qt.Key_Plus else -1))
         else:
@@ -248,8 +369,11 @@ class Board(QWidget):
     def focusOutEvent(self, e):
         self.update()
 
+    def resizeEvent(self, e):
+        self.border = None
+
     def text(self):
-        return f"{dotted(self.addr)}/{self.prefix}"
+        return f"{spell(self.addr, self.family)}/{self.prefix}"
 
 
 class Ruler(QWidget):
@@ -262,7 +386,7 @@ class Ruler(QWidget):
 
     def show_info(self, info):
         self.info = info
-        self.setFixedHeight(theme.px(104))
+        self.setFixedHeight(theme.px(106))
         self.update()
 
     def paintEvent(self, _):
@@ -271,56 +395,63 @@ class Ruler(QWidget):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         px, col, v = theme.px, theme.color, self.info
-        x0, x1, y, h = px(2), self.width() - px(2), px(38), px(26)
-        cap = px(12) if v["prefix"] < 31 else 0
-        striped(p, QRectF(x0, y, x1 - x0, h), col("host"))
+        x0, x1, y, h = px(2), self.width() - px(2), px(36), px(34)
+        four = v["family"] == 4
+        ends = four and v["prefix"] < 31
+        cap = px(14) if ends else 0
+        blade(p, QRectF(x0 + (cap + px(3) if cap else 0), y, x1 - x0 - (2 * cap + px(6) if cap else 0), h), col("host"), False, col("bench"))
         for x in (x0, x1 - cap):
             if cap:
-                p.fillRect(QRectF(x, y, cap, h), col("brown"))
+                blade(p, QRectF(x, y, cap, h), col("brown"), True, None)
         inner0, inner1 = x0 + cap, x1 - cap
-        pos, last = v["position"], v["size"] - 1
-        if cap and pos == 0:
+        if not four:
+            x = x0 + px(8) + (x1 - x0 - px(16)) * v["place"]
+        elif cap and v["position"] == 0:
             x = x0 + cap / 2
-        elif cap and pos == last:
+        elif cap and v["position"] == v["size"] - 1:
             x = x1 - cap / 2
         else:
-            x = inner0 + (inner1 - inner0) * ((pos - (1 if cap else 0) + .5) / v["usable"])
-        p.setPen(QPen(col("ink"), px(3)))
-        p.drawLine(QPointF(x, px(24)), QPointF(x, y + h + px(4)))
+            x = inner0 + (inner1 - inner0) * ((v["position"] - (1 if cap else 0) + .5) / v["usable"])
+        p.setPen(QPen(col("ink"), px(3), Qt.SolidLine, Qt.RoundCap))
+        p.drawLine(QPointF(x, px(26)), QPointF(x, y + h + px(4)))
+        p.setPen(Qt.NoPen)
+        p.setBrush(col("net"))
+        p.drawEllipse(QPointF(x, y + h / 2), px(7), px(7))
+        p.setPen(col("ink"))
         p.setFont(theme.font(16, True, True))
         width = p.fontMetrics().horizontalAdvance(v["address"]) + 4
-        p.drawText(QRectF(max(0, min(x - width / 2, self.width() - width)), 0, width, px(22)), Qt.AlignCenter, v["address"])
+        p.drawText(QRectF(max(0, min(x - width / 2, self.width() - width)), 0, width, px(24)), Qt.AlignCenter, v["address"])
         p.setFont(theme.font(14, mono=True))
-        p.setPen(col("brown") if cap else col("ink"))
-        row = QRectF(0, y + h + px(8), self.width(), px(22))
+        p.setPen(col("brown") if ends else col("muted"))
+        row = QRectF(0, y + h + px(9), self.width(), px(22))
         p.drawText(row, Qt.AlignLeft, v["network"])
-        if v["size"] > 1:
-            p.drawText(row, Qt.AlignRight, v["broadcast"])
+        last = v["broadcast"] if four else v["last"]
+        if last != v["network"]:
+            p.drawText(row, Qt.AlignRight, last)
 
 
 class Blocks(QWidget):
     """A network drawn to scale and cut into pieces."""
     cut = Signal(int)
     join = Signal(int)
-    picked = Signal(int)
 
-    def __init__(self):
+    def __init__(self, family):
         super().__init__()
-        self.parent_prefix, self.start, self.pieces, self.current = 24, 0, [], None
+        self.family, self.bits = family, 32 if family == 4 else 128
+        self.parent_prefix, self.start, self.pieces, self.current, self.hover = 24, 0, [], None, None
         self.setMouseTracking(True)
         self.setCursor(Qt.PointingHandCursor)
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
-        self.setFixedHeight(theme.px(120))
+        self.setFixedHeight(theme.px(132))
 
     def show_pieces(self, start, prefix, pieces, current=None):
         self.start, self.parent_prefix, self.pieces, self.current = start, prefix, pieces, current
-        self.setFixedHeight(theme.px(120))
         self.update()
 
     def span(self, piece):
-        total = 1 << (32 - self.parent_prefix)
+        total = 1 << (self.bits - self.parent_prefix)
         w = self.width() - 2
-        return 1 + (piece["start"] - self.start) / total * w, (1 << (32 - piece["prefix"])) / total * w
+        return 1 + (piece["start"] - self.start) / total * w, (1 << (self.bits - piece["prefix"])) / total * w
 
     def at(self, pos):
         for i, piece in enumerate(self.pieces):
@@ -329,46 +460,62 @@ class Blocks(QWidget):
                 return i
         return None
 
+    def name(self, piece):
+        if self.family == 4 and self.parent_prefix >= 24:
+            return f".{piece['start'] & 255}/{piece['prefix']}"
+        return f"{spell(piece['start'], self.family)}/{piece['prefix']}"
+
+    def own_part(self, piece):
+        """Only the octet or group in which the pieces differ."""
+        size = 8 if self.family == 4 else 16
+        last = max(piece["prefix"] - 1, 0) // size
+        value = piece["start"] >> (self.bits - size * (last + 1)) & ((1 << size) - 1)
+        return (f".{value}" if self.family == 4 else f":{value:x}") + f"/{piece['prefix']}"
+
     def paintEvent(self, _):
         p = QPainter(self)
         p.setRenderHint(QPainter.Antialiasing)
         px, col = theme.px, theme.color
         for i, piece in enumerate(self.pieces):
             x, w = self.span(piece)
-            box = QRectF(x, px(16), w, px(88))
-            if piece.get("name") is None:
-                p.fillRect(box, col("sheet"))
-            else:
-                p.fillRect(box, col("green"))
-            text = col("on") if piece.get("name") is not None else col("ink")
+            gap = min(px(2), w / 4)
+            box = QRectF(x + gap / 2, px(20), w - gap, px(96))
+            path = QPainterPath()
+            r = min(px(6), box.width() / 3)
+            path.addRoundedRect(box, r, r)
+            taken = piece.get("name") is not None
+            p.fillPath(path, col("green") if taken else col("rule") if i == self.hover else col("plate"))
+            if not taken:
+                p.setPen(QPen(col("muted"), 1))
+                p.setBrush(Qt.NoBrush)
+                p.drawPath(path)
             if i == self.current:
-                p.fillRect(QRectF(x, px(106), w, px(5)), col("net"))
-            p.setPen(text)
-            p.setFont(theme.font(16, True, True))
-            tail = "." + str(piece["start"] & 255) if self.parent_prefix >= 24 else dotted(piece["start"])
-            label = f"{tail}/{piece['prefix']}"
-            if p.fontMetrics().horizontalAdvance(label) < w - 8:
-                p.drawText(box.adjusted(px(7), px(8), 0, 0), Qt.AlignLeft | Qt.AlignTop, label)
-                p.setFont(theme.font(14))
-                name = p.fontMetrics().elidedText(piece.get("name") or "", Qt.ElideRight, int(w - px(12)))
-                p.drawText(box.adjusted(px(7), px(32), 0, 0), Qt.AlignLeft | Qt.AlignTop, name)
-            elif p.fontMetrics().height() < w:
+                p.fillRect(QRectF(box.x(), px(121), box.width(), px(5)), col("net"))
+            p.setPen(col("on") if taken else col("ink"))
+            for text, size in [(self.name(piece), 17), (self.name(piece), 14), (self.own_part(piece), 16), (self.own_part(piece), 13)]:
+                p.setFont(theme.font(size, True, True))
+                if fits := p.fontMetrics().horizontalAdvance(text) < box.width() - px(12):
+                    break
+            if fits:
+                p.drawText(box.adjusted(px(8), px(9), 0, 0), Qt.AlignLeft | Qt.AlignTop, text)
+                p.setFont(theme.font(15))
+                name = p.fontMetrics().elidedText(piece.get("name") or "", Qt.ElideRight, int(box.width() - px(14)))
+                p.drawText(box.adjusted(px(8), px(34), 0, 0), Qt.AlignLeft | Qt.AlignTop, name)
+            elif p.fontMetrics().height() < box.width() and p.fontMetrics().horizontalAdvance(text) < px(88):
                 p.save()
-                p.translate(x + w / 2, box.bottom() - px(6))
+                p.translate(x + w / 2, box.bottom() - px(7))
                 p.rotate(-90)
-                p.drawText(QRectF(0, -px(11), px(80), px(22)), Qt.AlignLeft | Qt.AlignVCenter, label)
+                p.drawText(QRectF(0, -px(11), px(90), px(22)), Qt.AlignLeft | Qt.AlignVCenter, text)
                 p.restore()
         # earlier cuts reach further out, so the order of halving stays visible
         for piece in self.pieces[1:]:
             low = piece["start"] - self.start
-            depth = 32 - self.parent_prefix - ((low & -low).bit_length() - 1)
+            depth = self.bits - self.parent_prefix - ((low & -low).bit_length() - 1)
             reach = max(0, 5 - depth) * px(4)
-            x, _ = self.span(piece)
-            p.setPen(QPen(col("ink"), 1.5))
-            p.drawLine(QPointF(x, px(16) - reach), QPointF(x, px(104)))
-        p.setPen(QPen(col("ink"), 1.5))
-        p.setBrush(Qt.NoBrush)
-        p.drawRect(QRectF(1, px(16), self.width() - 2, px(88)))
+            if reach:
+                x, _ = self.span(piece)
+                p.setPen(QPen(col("ink"), px(2), Qt.SolidLine, Qt.RoundCap))
+                p.drawLine(QPointF(x, px(18) - reach), QPointF(x, px(18)))
 
     def mousePressEvent(self, e):
         i = self.at(e.position())
@@ -376,7 +523,97 @@ class Blocks(QWidget):
             (self.join if e.button() == Qt.RightButton else self.cut).emit(i)
 
     def mouseMoveEvent(self, e):
-        i = self.at(e.position())
+        self.hover = i = self.at(e.position())
         if i is not None:
             piece = self.pieces[i]
-            QToolTip.showText(e.globalPosition().toPoint(), f"{dotted(piece['start'])}/{piece['prefix']}  {piece.get('name') or ''}", self)
+            QToolTip.showText(e.globalPosition().toPoint(),
+                              f"{spell(piece['start'], self.family)}/{piece['prefix']}  {piece.get('name') or ''}", self)
+        self.update()
+
+    def leaveEvent(self, _):
+        self.hover = None
+        self.update()
+
+
+class Meter(QWidget):
+    """A row of small contacts. Tall and solid: done or right. Short: wrong. Empty slot: still to come."""
+    picked = Signal(int)
+
+    def __init__(self, on_frame=False, width=11, height=22, clickable=False):
+        super().__init__()
+        self.values, self.current, self.on_frame, self.w, self.h = [], None, on_frame, width, height
+        if clickable:
+            self.setCursor(Qt.PointingHandCursor)
+            self.setMouseTracking(True)
+        self.clickable, self.tips = clickable, []
+
+    def show_values(self, values, current=None, tips=()):
+        self.values, self.current, self.tips = list(values), current, list(tips)
+        self.setFixedSize(self.sizeHint())
+        self.update()
+
+    def sizeHint(self):
+        return QSize(max(1, len(self.values)) * theme.px(self.w), theme.px(self.h + 6))
+
+    def paintEvent(self, _):
+        p = QPainter(self)
+        p.setRenderHint(QPainter.Antialiasing)
+        w, h, col = theme.px(self.w), theme.px(self.h), theme.color
+        for i, v in enumerate(self.values):
+            slot = QRectF(i * w + w * .16, 0, w * .68, h)
+            path = QPainterPath()
+            path.addRoundedRect(slot, slot.width() / 3, slot.width() / 3)
+            p.fillPath(path, col("slot") if self.on_frame else col("rule"))
+            if v is not None:
+                full = QRectF(slot.x(), h - h * (1 if v else .4), slot.width(), h * (1 if v else .4))
+                good, bad = ("f_net", "f_bad") if self.on_frame else ("green", "bad")
+                blade(p, full, col(good if v else bad), True, None)
+            if i == self.current:
+                p.fillRect(QRectF(slot.x(), h + theme.px(3), slot.width(), theme.px(3)), col("f_ink") if self.on_frame else col("ink"))
+
+    def mousePressEvent(self, e):
+        i = int(e.position().x() // theme.px(self.w))
+        if self.clickable and 0 <= i < len(self.values):
+            self.picked.emit(i)
+
+    def mouseMoveEvent(self, e):
+        i = int(e.position().x() // theme.px(self.w))
+        if 0 <= i < len(self.tips):
+            QToolTip.showText(e.globalPosition().toPoint(), self.tips[i], self)
+
+
+def icon(name):
+    """Side bar icons in the board's own shapes; quiet when off, lit when the page is open."""
+    result = QIcon()
+    for state, a, b in ((QIcon.Off, "f_muted", "f_muted"), (QIcon.On, "f_net", "f_host")):
+        side = 48
+        im = QPixmap(side, side)
+        im.fill(Qt.transparent)
+        p = QPainter(im)
+        p.setRenderHint(QPainter.Antialiasing)
+        one, two = theme.color(a), theme.color(b)
+        p.setPen(Qt.NoPen)
+
+        def bar(x, y, w, h, c):
+            p.setBrush(c)
+            p.drawRoundedRect(QRectF(x, y, w, h), 3, 3)
+        if name == "bench":
+            for x, y, c in ((5, 8, one), (16, 28, one), (27, 8, two), (38, 20, two)):
+                bar(x, y, 7, 40 - y, c)
+        elif name == "lessons":
+            bar(5, 8, 17, 32, one)
+            bar(26, 8, 17, 32, two)
+        elif name == "divide":
+            bar(5, 8, 38, 14, one)
+            bar(5, 26, 17, 14, two)
+            bar(26, 26, 17, 14, two)
+        elif name == "practice":
+            p.setPen(QPen(one, 7, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            p.drawPolyline([QPointF(7, 26), QPointF(19, 38), QPointF(41, 11)])
+        else:
+            for y, w, c in ((8, 38, one), (21, 38, two), (34, 22, two)):
+                bar(5, y, w, 7, c)
+        p.end()
+        for mode in (QIcon.Normal, QIcon.Active):
+            result.addPixmap(im, mode, state)
+    return result
