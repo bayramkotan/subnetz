@@ -3,6 +3,19 @@ use crate::content::{self, fill, plain, text};
 use crate::ops::{dispatch, get};
 use serde_json::{json, Value};
 
+/// Names in front of a value; they share one column.
+const HEADS: &[&str] = &["address", "full", "prefix", "mask", "network", "wildcard", "first", "last", "first_address", "last_address",
+    "broadcast", "size", "usable", "role", "scope", "nets64", "solicited", "mac", "inner_v4", "ptr"];
+
+/// Columns taken in a terminal: Chinese, Japanese and Korean characters are two wide, joining marks take none.
+fn width(s: &str) -> usize {
+    s.chars().map(|c| match c as u32 {
+        0x0300..=0x036F | 0x064B..=0x065F | 0x200B..=0x200F => 0,
+        0x1100..=0x115F | 0x2E80..=0xA4CF | 0xAC00..=0xD7A3 | 0xF900..=0xFAFF | 0xFF00..=0xFF60 => 2,
+        _ => 1,
+    }).sum()
+}
+
 /// Run a command; returns the exit code and everything to print.
 pub fn run(args: &[String], lang: &str) -> (i32, String) {
     let mut lang = lang.to_string();
@@ -23,13 +36,12 @@ pub fn run(args: &[String], lang: &str) -> (i32, String) {
             _ => pos.push(a.clone()),
         }
     }
-    if !content::LANGS.contains(&lang.as_str()) {
-        lang = "en".into();
-    }
-    let lang = lang.as_str();
+    let lang = content::pick(&lang);
     let opt = |k: &str| opts.iter().find(|o| o.0 == k).map(|o| o.1.as_str());
     let num = |k: &str| opt(k).and_then(|v| v.trim_start_matches('/').parse::<u64>().ok());
     let t = |k: &str| text(lang, &["cli", k]);
+    let column = HEADS.iter().map(|k| width(t(k))).max().unwrap_or(0).max(20) + 2;
+    let head = |k: &str| format!("{}{}", t(k), " ".repeat(column - width(t(k))));
     let usage = || (2, t("help").to_string());
     let Some(cmd) = pos.first().cloned() else { return (0, t("help").into()) };
     let rest = &pos[1..];
@@ -90,9 +102,9 @@ pub fn run(args: &[String], lang: &str) -> (i32, String) {
                 };
                 let name = match k { "role_name" => "role", "scope_name" => "scope", "first" => "first_address",
                                      "last" => "last_address", k => k };
-                s.push(format!("{:<22}{x}", t(name)));
+                s.push(format!("{}{x}", head(name)));
             }
-            s.push(format!("{:<22}2^{} = {}", t("size"), v["bits"], get(&v, "size")));
+            s.push(format!("{}2^{} = {}", head("size"), v["bits"], get(&v, "size")));
             s.join("\n")
         }
         "eui64" => {
@@ -105,17 +117,17 @@ pub fn run(args: &[String], lang: &str) -> (i32, String) {
             let mut s = vec![];
             for k in ["address", "mask", "network"] {
                 let bits = v[if k == "address" { "binary".into() } else { format!("{k}_binary") }].as_str().unwrap();
-                s.push(format!("{:<22}{:<18}{bits}", t(k), get(&v, k)));
+                s.push(format!("{}{:<18}{bits}", head(k), get(&v, k)));
             }
             for k in ["prefix", "wildcard", "first", "last", "broadcast", "size", "usable"] {
                 let x = &v[k];
-                s.push(format!("{:<22}{}", t(k), x.as_str().map_or_else(|| x.to_string(), String::from)));
+                s.push(format!("{}{}", head(k), x.as_str().map_or_else(|| x.to_string(), String::from)));
             }
-            s.push(format!("{:<22}{}", t("role"), get(&v, "role_name")));
+            s.push(format!("{}{}", head("role"), get(&v, "role_name")));
             let rfc = if get(&v, "scope_rfc").is_empty() { String::new() }
                 else { format!(" ({}, {})", get(&v, "scope_block"), get(&v, "scope_rfc")) };
-            s.push(format!("{:<22}{}{rfc}", t("scope"), get(&v, "scope_name")));
-            s.push(format!("{:<22}{}", t("ptr"), get(&v, "ptr")));
+            s.push(format!("{}{}{rfc}", head("scope"), get(&v, "scope_name")));
+            s.push(format!("{}{}", head("ptr"), get(&v, "ptr")));
             s.join("\n")
         }
         "split" => {
@@ -151,7 +163,8 @@ pub fn run(args: &[String], lang: &str) -> (i32, String) {
         _ => {
             let steps: Vec<String> = v["steps"].as_array().unwrap().iter()
                 .map(|s| format!("- {}", plain(s.as_str().unwrap()))).collect();
-            format!("{} {}\n{}", t(if v["correct"] == true { "right" } else { "wrong" }), get(&v, "answer_label"), steps.join("\n"))
+            let verdict = t(if v["correct"] == true { "right" } else { "wrong" });
+            format!("{}\n{}", fill(verdict, &[("a", get(&v, "answer_label").into())]), steps.join("\n"))
         }
     };
     (0, out)
@@ -182,7 +195,7 @@ fn learn(args: &[String], lang: &str) -> (i32, String) {
 }
 
 fn explain(id: &str, lang: &str) -> (i32, String) {
-    let all = &content::texts(lang)["concepts"];
+    let all = content::section(lang, "concepts");
     match all.get(id) {
         Some(c) => (0, format!("{}\n{}\n\n{}\n{}", get(c, "title"), plain(get(c, "simple")), plain(get(c, "deep")), get(c, "rfc")).trim_end().into()),
         None => (1, all.as_object().unwrap().iter().map(|(k, c)| format!("{k:<20}{}", get(c, "title"))).collect::<Vec<_>>().join("\n")),

@@ -1,12 +1,15 @@
 import json
 import os
+import re
+from pathlib import Path
 
 os.environ.setdefault("QT_QPA_PLATFORM", "offscreen")
 
 import pytest
 from PySide6.QtCore import QEvent, QPoint, QPointF, QSettings, Qt
-from PySide6.QtGui import QFont, QFontInfo
+from PySide6.QtGui import QFont, QFontInfo, QFontMetrics
 from PySide6.QtTest import QTest
+from PySide6.QtWidgets import QApplication, QScrollArea
 
 from subnetz import __version__, _engine, cli, strings, theme
 from subnetz.app import Window, make_app
@@ -295,3 +298,67 @@ def test_text_is_readable(name):
                 if (text, back) != ("f_bad", "jack"):
                     assert contrast(c[text], c[back]) >= 4.5, (text, back, round(contrast(c[text], c[back]), 2))
     assert contrast(c["on"], c["green"]) >= 4.5 and contrast(c["on"], c["host"]) >= 4.5
+
+
+@pytest.fixture
+def one(tmp_path):
+    app = make_app()
+    store = QSettings(str(tmp_path / "s.ini"), QSettings.IniFormat)
+    store.setValue("motion", "false")
+    window = Window(store)
+    window.resize(1080, 700)
+    window.show()
+    yield window
+    strings.LANG = "en"
+    app.setLayoutDirection(Qt.LeftToRight)
+    window.close()
+    window.deleteLater()
+    app.sendPostedEvents(None, QEvent.DeferredDelete)
+
+
+def test_every_language_fits_and_works(one):
+    """Same keys and gaps as in English, no text cut off at the smallest window, addresses accepted, every glyph present."""
+    w, english, wide = one, strings.table("en"), []
+    gaps = re.compile(r"\{\w+\}|\[\[[\w-]+\|")
+    assert set(strings.LANGUAGES) == {f.stem for f in (Path(__file__).parent.parent / "content").glob("*.json")} - {"lessons"}
+    for lang in strings.LANGUAGES:
+        words = strings.table(lang)
+        assert words.keys() == english.keys(), lang
+        for key, text in english.items():
+            assert sorted(set(gaps.findall(text))) == sorted(set(gaps.findall(words[key]))), (lang, key)
+        w.lang, w.family = lang, 4
+        w.build()
+        if lang not in ("zh", "ja", "ko"):
+            metrics = QFontMetrics(theme.font(15))
+            lost = {ch for text in words.values() for ch in text if ch > " " and not metrics.inFontUcs4(ord(ch))}
+            assert not {ch for ch in lost if ch.isalpha()}, (lang, lost)
+        for b in w.nav.buttons():
+            assert b.sizeHint().width() <= b.width(), (lang, b.text(), b.sizeHint(), b.width())
+        for family in (4, 6):
+            w.set_family(family)
+            for i in range(5):
+                w.open(i)
+                QApplication.processEvents()
+                assert w.minimumSizeHint().width() <= 1080, (lang, family, i, w.minimumSizeHint())
+                for area in w.pages[i].findChildren(QScrollArea):
+                    if area.widget().minimumSizeHint().width() > area.viewport().width() + 1:
+                        wide.append((lang, family, i, area.widget().minimumSizeHint().width() - area.viewport().width()))
+                assert not w.grab().isNull()
+        w.set_family(4)
+        w.open(2)
+        w.pages[2].fit()
+        assert [p["name"] for p in w.pages[2].pieces if p.get("name")] == [x.rsplit(" ", 1)[0] for x in words["needs_sample"].split("\n")]
+        w.open(3)
+        page = w.pages[3]
+        page.ask_new(3)
+        page.answer(page.ask("check", answer="", **page.query)["answer"])
+        assert page.verdict.objectName() == "good"
+    assert not wide
+
+
+def test_right_to_left_keeps_addresses_whole():
+    strings.LANG = "ar"
+    assert strings.ltr("256 − 192 = 64") == "\u2066256 − 192 = 64\u2069"
+    assert "\u20662001:db8:a:1::/64\u2069" in strings.tr("how6_c", net="2001:db8:a:1::/64")
+    assert strings.bare(strings.ltr("fe80::1/64")) == "fe80::1/64"
+    strings.LANG = "en"

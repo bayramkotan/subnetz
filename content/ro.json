@@ -1,0 +1,303 @@
+{
+"cli": {
+"address": "Adresă",
+"mask": "Mască",
+"network": "Rețea",
+"prefix": "Prefix",
+"wildcard": "Wildcard",
+"first": "Primul host",
+"last": "Ultimul host",
+"broadcast": "Broadcast",
+"size": "Adrese",
+"usable": "Hosturi utilizabile",
+"role": "Această adresă este",
+"scope": "Tip",
+"ptr": "DNS invers",
+"free": "liber",
+"right": "Corect: {a}",
+"wrong": "Răspunsul este {a}",
+"full": "Complet",
+"first_address": "Prima adresă",
+"last_address": "Ultima adresă",
+"nets64": "Rețele /64 incluse",
+"solicited": "Ascultă pe",
+"mac": "Adresă hardware",
+"inner_v4": "IPv4 inclus",
+"same": "Da, aceeași rețea",
+"different": "Nu, rețele diferite"
+},
+"scopes": {
+"public": "Publică",
+"private": "Privată",
+"loopback": "Loopback",
+"link-local": "Link-local",
+"cgnat": "NAT la operator (partajată)",
+"documentation": "Documentație",
+"multicast": "Multicast",
+"reserved": "Rezervată",
+"this-network": "„Această rețea”",
+"limited-broadcast": "Broadcast limitat",
+"benchmark": "Teste de performanță",
+"ietf": "Protocoale IETF",
+"relay6to4": "Fost releu 6to4",
+"unspecified": "Nespecificată",
+"loopback6": "Loopback",
+"mapped": "IPv4 mapată",
+"nat64": "NAT64",
+"discard": "De aruncat",
+"teredo": "Tunel Teredo",
+"documentation6": "Documentație",
+"ietf6": "Protocoale IETF",
+"6to4": "Tunel 6to4",
+"link-local6": "Link-local",
+"site-local": "Site-local (retrasă)",
+"multicast6": "Multicast",
+"ula": "Unică locală (ULA)",
+"gua": "Globală",
+"reserved6": "Neatribuită"
+},
+"roles": {
+"network": "Adresa rețelei",
+"broadcast": "Adresa de broadcast",
+"host": "Adresă de host",
+"p2p": "Capătul unei legături punct la punct",
+"single": "O singură adresă",
+"group": "Adresa unui grup",
+"router-anycast": "Numele rețelei, ajunge și la routerele ei",
+"interface": "Adresa unei interfețe"
+},
+"choices": {
+"yes": "Da, aceeași rețea",
+"no": "Nu, rețele diferite",
+"valid": "Validă",
+"invalid": "Nevalidă"
+},
+"errors": {
+"empty": "Scrie o adresă, de exemplu 192.168.10.77/26.",
+"octet_count": "O adresă IPv4 are 4 numere despărțite prin puncte; aici sunt {x}.",
+"octet_chars": "„{x}” nu este un număr. Fiecare parte trebuie să fie un număr de la 0 la 255.",
+"octet_range": "{x} nu încape în 8 biți. Cel mai mare octet este 255.",
+"leading_zero": "Scrie {x} fără zeroul din față. Unele programe îl citesc în octal și ajung la altă adresă.",
+"prefix_range": "„{x}” nu este o lungime de prefix. Folosește un număr de la 0 la 32.",
+"mask_gap": "{x} nu este o mască validă: biții 1 trebuie să fie primii, fără goluri.",
+"split_range": "Nu se poate împărți în {x}. Noul prefix trebuie să fie cel puțin la fel de lung ca acesta și cel mult /32.",
+"needs_empty": "Adaugă cel puțin o rețea cu unul sau mai multe hosturi.",
+"vlsm_full": "Nu mai este loc pentru „{x}”. Folosește un bloc mai mare sau mai puține hosturi.",
+"unknown_op": "Operație necunoscută: {x}",
+"unknown_quiz": "Tip de întrebare necunoscut: {x}",
+"mixed_family": "{x} aparține celeilalte versiuni IP. Folosește peste tot IPv4 sau IPv6, nu ambele.",
+"v6_zone": "Renunță la partea de după semnul procent. În {x} ea numește o placă de rețea a unui calculator și nu face parte din adresă.",
+"v6_double": "„{x}” folosește :: de mai multe ori. Atunci nu se știe câte zerouri revin fiecăruia.",
+"v6_colon": "„{x}” are la margine două puncte în plus sau în minus. Semnul două puncte simplu cere un grup de ambele părți.",
+"v6_digit": "„{x}” nu este un grup hexazecimal. Sunt permise doar 0–9 și a–f.",
+"v6_long": "„{x}” este prea lung. Un grup are cel mult 4 cifre hexazecimale.",
+"v6_many": ":: trebuie să înlocuiască cel puțin un grup, dar {x} grupuri din 8 sunt deja scrise.",
+"v6_count": "O adresă IPv6 are 8 grupuri; aici sunt {x} și niciun :: care să completeze restul.",
+"prefix6_range": "„{x}” nu este o lungime de prefix IPv6. Folosește un număr de la 0 la 128.",
+"vlsm6": "Rețelele IPv6 nu se dimensionează după numărul de hosturi: fiecare rețea primește un /64.",
+"mac": "„{x}” nu este o adresă hardware. Scrie 12 cifre hexazecimale, de exemplu 00:1a:2b:3c:4d:5e.",
+"eui64_prefix": "EUI-64 ocupă 64 de biți, deci rețeaua trebuie să fie /64, nu {x}."
+},
+"quiz": {
+"to_binary": {
+"title": "Din zecimal în binar",
+"prompt": "Scrie {n} pe 8 biți.",
+"hint": "Scade de fiecare dată cea mai mare pondere care încape: 128, 64, 32, 16, 8, 4, 2, 1.",
+"steps": [
+"{n} = {sum}",
+"Pune 1 sub fiecare pondere folosită și 0 sub celelalte: `{bits}`"
+]
+},
+"from_binary": {
+"title": "Din binar în zecimal",
+"prompt": "Ce număr este `{bits}`?",
+"hint": "Adună ponderile care au un 1.",
+"steps": [
+"Ponderile cu 1 sunt {sum}",
+"Suma lor este {n}"
+]
+},
+"prefix_to_mask": {
+"title": "Din prefix în mască",
+"prompt": "Scrie /{p} ca mască cu puncte.",
+"hint": "Pune 255 pentru fiecare grup complet de 8, apoi calculează octetul rămas.",
+"steps": [
+"/{p} înseamnă {full} octeți compleți și încă {rest} biți 1",
+"Octetul în care cade limita este {maskoctet}",
+"Mască: {mask}"
+]
+},
+"mask_to_prefix": {
+"title": "Din mască în prefix",
+"prompt": "Ce lungime de prefix este {mask}?",
+"hint": "Numără biții 1. Un 255 înseamnă 8.",
+"steps": [
+"{full} octeți sunt 255: {full} × 8 biți",
+"Octetul următor adaugă {rest} biți",
+"Total: /{p}"
+]
+},
+"network": {
+"title": "Adresa rețelei",
+"prompt": "Care este adresa rețelei pentru {addr}/{p}?",
+"hint": "Mărimea blocului în octetul {octet} este {step}. Găsește multiplul egal cu valoarea sau imediat sub ea.",
+"steps": [
+"Limita cade în octetul {octet}, unde masca este {maskoctet}",
+"Mărimea blocului: 256 − {maskoctet} = {step}",
+"{value} este între {from} și {to}, deci blocul începe la {from}",
+"Adresa rețelei: {net}"
+]
+},
+"broadcast": {
+"title": "Adresa de broadcast",
+"prompt": "Care este adresa de broadcast pentru {addr}/{p}?",
+"hint": "Găsește unde începe blocul următor și mergi cu unul înapoi.",
+"steps": [
+"Mărimea blocului în octetul {octet}: 256 − {maskoctet} = {step}",
+"Acest bloc merge de la {from} la {to} în octetul {octet}",
+"În ultima adresă, toți octeții următori sunt 255",
+"Adresa de broadcast: {bcast}"
+]
+},
+"last_host": {
+"title": "Ultimul host utilizabil",
+"prompt": "Care este ultima adresă de host utilizabilă în rețeaua {addr}/{p}?",
+"hint": "Este chiar înaintea adresei de broadcast.",
+"steps": [
+"Rețeaua este {net}/{p}",
+"Adresa ei de broadcast este {bcast}",
+"Cu unu mai puțin: {last}"
+]
+},
+"host_count": {
+"title": "Câte hosturi?",
+"prompt": "Câte hosturi utilizabile are o rețea /{p}?",
+"hint": "Numără biții de host, ia acea putere a lui doi și scade doi.",
+"steps": [
+"Biți de host: 32 − {p} = {hostbits}",
+"2 la puterea {hostbits} înseamnă {size} adrese",
+"Fără rețea și broadcast: {usable}"
+]
+},
+"same_network": {
+"title": "Aceeași rețea?",
+"prompt": "Un dispozitiv are {addr}/{p}. Poate ajunge direct la {b}, fără gateway?",
+"hint": "Află adresa de rețea a fiecăruia și compară.",
+"steps": [
+"{addr}/{p} este în {net}/{p}",
+"{b}/{p} este în {netb}/{p}"
+],
+"yes": "Rețelele coincid: dispozitivul caută ținta cu ARP și livrează direct.",
+"no": "Rețelele diferă: pachetul merge la gateway-ul implicit."
+},
+"prefix_for_hosts": {
+"title": "Cea mai mică rețea potrivită",
+"prompt": "Care este cel mai lung prefix în care încap {hosts} hosturi?",
+"hint": "Adaugă doi pentru rețea și broadcast, apoi găsește următoarea putere a lui doi.",
+"steps": [
+"{hosts} hosturi + rețea + broadcast = {need} adrese",
+"Următoarea putere a lui doi este {power}, adică {bits} biți de host",
+"32 − {bits} = /{q}"
+]
+},
+"subnet_count": {
+"title": "Câte subrețele?",
+"prompt": "{parent} se împarte în rețele /{p}. Câte rezultă?",
+"hint": "Numără câți biți au trecut de la host la rețea.",
+"steps": [
+"Biți împrumutați: {p} − {pp} = {borrow}",
+"Fiecare bit împrumutat dublează numărul: 2 la puterea {borrow}"
+]
+},
+"scope": {
+"title": "Ce fel de adresă?",
+"prompt": "Ce fel de adresă este {a}?",
+"hint": "Uită-te la primul octet, apoi la al doilea. Ușor de scăpat sunt 172.16–172.31 și 100.64–100.127.",
+"scope_block": "{a} este în {block} ({rfc})",
+"scope_public": "{a} nu este în niciun bloc special, deci este o adresă publică obișnuită",
+"steps": []
+},
+"summarize": {
+"title": "Rezumă rute",
+"prompt": "Scrie aceste rețele ca un singur bloc: {list}",
+"hint": "Câte rețele sunt? Prefixul pierde atâția biți câți sunt necesari ca să le deosebești.",
+"steps": [
+"{count} rețele vecine cer {k} biți ca să fie deosebite",
+"/{child} − {k} = /{q}",
+"Prima rețea este pe o limită /{q}, deci blocul este {sum}"
+]
+},
+"v6_shorten": {
+"title": "Scurtează o adresă",
+"prompt": "Scrie `{full}` cât de scurt permit regulile.",
+"hint": "Scoate întâi zerourile din fața fiecărui grup. Apoi înlocuiește o singură dată cel mai lung șir de grupuri zero cu ::.",
+"steps": [
+"Fără zerouri în față: `{bare}`",
+"Cel mai lung șir de grupuri zero devine :: (primul, la egalitate)",
+"Rezultat: `{addr}`"
+]
+},
+"v6_expand": {
+"title": "Scrie complet",
+"prompt": "Scrie `{addr}` complet: 8 grupuri de 4 cifre.",
+"hint": "Numără grupurile pe care le vezi. :: ține locul celor lipsă.",
+"steps": [
+"Completează locul lui :: cu 0000 până sunt 8 grupuri",
+"Completează fiecare grup până la 4 cifre cu zerouri la stânga",
+"Rezultat: `{full}`"
+]
+},
+"v6_valid": {
+"title": "Este validă?",
+"prompt": "Este `{shown}` o adresă IPv6 validă?",
+"hint": "Verifică trei lucruri: 8 grupuri sau un singur ::, cel mult 4 cifre în grup, doar 0–9 și a–f.",
+"ok": "8 grupuri în total, niciunul mai lung de 4 cifre, doar cifre hexazecimale. Majusculele sunt permise, dar se recomandă minusculele.",
+"steps": []
+},
+"v6_type": {
+"title": "Ce fel de adresă?",
+"prompt": "Ce fel de adresă este `{a}`?",
+"hint": "Uită-te la primul grup: 2 sau 3, fe80, fc sau fd, ff.",
+"block": "`{a}` este în {block} ({rfc})",
+"steps": []
+},
+"v6_network": {
+"title": "Rețeaua unei adrese",
+"prompt": "În ce rețea este `{addr}`/{p}? Scrie prima ei adresă.",
+"hint": "/{p} acoperă {d} cifre hexazecimale întregi. Păstrează-le și pune zero în rest.",
+"steps": [
+"Complet: `{full}`. Primele {d} cifre rămân",
+"Tot ce urmează devine 0: `{net}`"
+],
+"inside": "Limita cade în interiorul cifrei următoare, {digit} = `{dbits}`. Păstrează {rest} din biții ei: `{kbits}` = {kept}"
+},
+"v6_subnets": {
+"title": "Câte rețele /64?",
+"prompt": "Câte rețele /64 încap în `{block}`?",
+"hint": "Numără biții dintre /{p} și /64.",
+"steps": [
+"64 − {p} = {k} biți pentru numărul subrețelei",
+"2 la puterea {k} rețele"
+]
+},
+"v6_eui64": {
+"title": "Adresă din adresa hardware",
+"prompt": "O placă are adresa hardware `{mac}`. Ce adresă primește în `{net}` cu EUI-64?",
+"hint": "Pune ff:fe la mijloc, apoi inversează al 7-lea bit al primului octet.",
+"steps": [
+"ff:fe la mijloc: `{mid}`",
+"Primul octet {first} devine {flip}",
+"Împreună cu prefixul: `{ans}`"
+]
+},
+"v6_solicited": {
+"title": "Grup solicited-node",
+"prompt": "În ce grup multicast așteaptă întrebările vecinilor un dispozitiv cu adresa `{addr}`?",
+"hint": "ff02::1:ff și ultimele 6 cifre hexazecimale ale adresei.",
+"steps": [
+"Ultimele 6 cifre sunt `{last}`",
+"Puse după ff02::1:ff: `{ans}`"
+]
+}
+}
+}

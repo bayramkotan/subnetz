@@ -1,0 +1,303 @@
+{
+"cli": {
+"address": "Alamat",
+"mask": "Mask",
+"network": "Jaringan",
+"prefix": "Prefiks",
+"wildcard": "Wildcard",
+"first": "Host pertama",
+"last": "Host terakhir",
+"broadcast": "Broadcast",
+"size": "Jumlah alamat",
+"usable": "Host yang dapat dipakai",
+"role": "Alamat ini",
+"scope": "Jenis",
+"ptr": "DNS balik",
+"free": "kosong",
+"right": "Benar: {a}",
+"wrong": "Jawabannya {a}",
+"full": "Lengkap",
+"first_address": "Alamat pertama",
+"last_address": "Alamat terakhir",
+"nets64": "Jaringan /64 di dalamnya",
+"solicited": "Mendengar di",
+"mac": "Alamat perangkat keras",
+"inner_v4": "IPv4 di dalamnya",
+"same": "Ya, jaringan sama",
+"different": "Tidak, jaringan berbeda"
+},
+"scopes": {
+"public": "Publik",
+"private": "Privat",
+"loopback": "Loopback",
+"link-local": "Link-local",
+"cgnat": "NAT operator (bersama)",
+"documentation": "Dokumentasi",
+"multicast": "Multicast",
+"reserved": "Dicadangkan",
+"this-network": "“Jaringan ini”",
+"limited-broadcast": "Broadcast terbatas",
+"benchmark": "Uji kinerja",
+"ietf": "Protokol IETF",
+"relay6to4": "Bekas relai 6to4",
+"unspecified": "Tidak ditentukan",
+"loopback6": "Loopback",
+"mapped": "IPv4 terpetakan",
+"nat64": "NAT64",
+"discard": "Untuk dibuang",
+"teredo": "Terowongan Teredo",
+"documentation6": "Dokumentasi",
+"ietf6": "Protokol IETF",
+"6to4": "Terowongan 6to4",
+"link-local6": "Link-local",
+"site-local": "Site-local (ditarik)",
+"multicast6": "Multicast",
+"ula": "Lokal unik (ULA)",
+"gua": "Global",
+"reserved6": "Belum dialokasikan"
+},
+"roles": {
+"network": "Alamat jaringan",
+"broadcast": "Alamat broadcast",
+"host": "Alamat host",
+"p2p": "Ujung tautan titik ke titik",
+"single": "Alamat tunggal",
+"group": "Alamat grup",
+"router-anycast": "Nama jaringan, juga mencapai router-nya",
+"interface": "Alamat antarmuka"
+},
+"choices": {
+"yes": "Ya, jaringan sama",
+"no": "Tidak, jaringan berbeda",
+"valid": "Sah",
+"invalid": "Tidak sah"
+},
+"errors": {
+"empty": "Ketik alamat, misalnya 192.168.10.77/26.",
+"octet_count": "Alamat IPv4 punya 4 angka yang dipisah titik; yang ini punya {x}.",
+"octet_chars": "“{x}” bukan angka. Setiap bagian harus angka dari 0 sampai 255.",
+"octet_range": "{x} tidak muat dalam 8 bit. Oktet terbesar 255.",
+"leading_zero": "Tulis {x} tanpa nol di depan. Sebagian program membacanya sebagai oktal dan menuju alamat lain.",
+"prefix_range": "“{x}” bukan panjang prefiks. Pakai angka 0 sampai 32.",
+"mask_gap": "{x} bukan mask yang sah: bit 1 harus di depan tanpa celah.",
+"split_range": "Tidak bisa dibagi menjadi {x}. Prefiks baru minimal sepanjang yang sekarang dan paling panjang /32.",
+"needs_empty": "Tambahkan minimal satu jaringan dengan satu host atau lebih.",
+"vlsm_full": "Tidak ada tempat lagi untuk “{x}”. Pakai blok lebih besar atau kurangi host.",
+"unknown_op": "Operasi tidak dikenal: {x}",
+"unknown_quiz": "Jenis soal tidak dikenal: {x}",
+"mixed_family": "{x} milik versi IP yang lain. Pakai IPv4 atau IPv6 saja, jangan keduanya.",
+"v6_zone": "Hilangkan bagian setelah tanda persen. Dalam {x} bagian itu menunjuk kartu jaringan satu komputer dan bukan bagian alamat.",
+"v6_double": "“{x}” memakai :: lebih dari sekali. Tidak jelas berapa nol untuk masing-masing.",
+"v6_colon": "“{x}” kelebihan atau kekurangan titik dua di tepi. Titik dua tunggal harus diapit grup di kedua sisinya.",
+"v6_digit": "“{x}” bukan grup heksadesimal. Hanya 0–9 dan a–f yang boleh.",
+"v6_long": "“{x}” terlalu panjang. Satu grup paling banyak 4 digit heksadesimal.",
+"v6_many": ":: harus menggantikan minimal satu grup, tetapi {x} dari 8 grup sudah ditulis.",
+"v6_count": "Alamat IPv6 punya 8 grup; yang ini punya {x} dan tidak ada :: untuk mengisi sisanya.",
+"prefix6_range": "“{x}” bukan panjang prefiks IPv6. Pakai angka 0 sampai 128.",
+"vlsm6": "Ukuran jaringan IPv6 tidak ditentukan jumlah host: setiap jaringan mendapat /64.",
+"mac": "“{x}” bukan alamat perangkat keras. Tulis 12 digit heksadesimal, misalnya 00:1a:2b:3c:4d:5e.",
+"eui64_prefix": "EUI-64 mengisi 64 bit, jadi jaringan harus /64, bukan {x}."
+},
+"quiz": {
+"to_binary": {
+"title": "Desimal ke biner",
+"prompt": "Tulis {n} dalam 8 bit.",
+"hint": "Kurangi selalu dengan bobot terbesar yang muat: 128, 64, 32, 16, 8, 4, 2, 1.",
+"steps": [
+"{n} = {sum}",
+"Tulis 1 di bawah setiap bobot yang dipakai dan 0 di bawah yang lain: `{bits}`"
+]
+},
+"from_binary": {
+"title": "Biner ke desimal",
+"prompt": "Angka berapa `{bits}`?",
+"hint": "Jumlahkan bobot yang bernilai 1.",
+"steps": [
+"Bobot yang bernilai 1: {sum}",
+"Jumlahnya {n}"
+]
+},
+"prefix_to_mask": {
+"title": "Prefiks ke mask",
+"prompt": "Tulis /{p} sebagai mask bertitik.",
+"hint": "Isi 255 untuk setiap kelompok 8 yang penuh, lalu hitung oktet yang tersisa.",
+"steps": [
+"/{p} berarti {full} oktet penuh dan {rest} bit 1 lagi",
+"Oktet tempat batas jatuh adalah {maskoctet}",
+"Mask: {mask}"
+]
+},
+"mask_to_prefix": {
+"title": "Mask ke prefiks",
+"prompt": "Berapa panjang prefiks dari {mask}?",
+"hint": "Hitung bit 1. Satu 255 bernilai 8.",
+"steps": [
+"{full} oktet bernilai 255: {full} × 8 bit",
+"Oktet berikutnya menambah {rest} bit",
+"Total: /{p}"
+]
+},
+"network": {
+"title": "Alamat jaringan",
+"prompt": "Apa alamat jaringan dari {addr}/{p}?",
+"hint": "Ukuran blok di oktet {octet} adalah {step}. Cari kelipatan yang sama dengan atau tepat di bawah nilainya.",
+"steps": [
+"Batas jatuh di oktet {octet}, mask di sana {maskoctet}",
+"Ukuran blok: 256 − {maskoctet} = {step}",
+"{value} berada di antara {from} dan {to}, jadi blok dimulai dari {from}",
+"Alamat jaringan: {net}"
+]
+},
+"broadcast": {
+"title": "Alamat broadcast",
+"prompt": "Apa alamat broadcast dari {addr}/{p}?",
+"hint": "Cari awal blok berikutnya lalu mundur satu.",
+"steps": [
+"Ukuran blok di oktet {octet}: 256 − {maskoctet} = {step}",
+"Blok ini mencakup {from} sampai {to} di oktet {octet}",
+"Pada alamat terakhir semua oktet berikutnya bernilai 255",
+"Alamat broadcast: {bcast}"
+]
+},
+"last_host": {
+"title": "Host terakhir yang dapat dipakai",
+"prompt": "Apa alamat host terakhir yang dapat dipakai di jaringan {addr}/{p}?",
+"hint": "Letaknya tepat sebelum alamat broadcast.",
+"steps": [
+"Jaringannya {net}/{p}",
+"Alamat broadcast-nya {bcast}",
+"Kurang satu: {last}"
+]
+},
+"host_count": {
+"title": "Berapa host?",
+"prompt": "Berapa host yang dapat dipakai di jaringan /{p}?",
+"hint": "Hitung bit host, ambil pangkat dua itu, lalu kurangi dua.",
+"steps": [
+"Bit host: 32 − {p} = {hostbits}",
+"2 pangkat {hostbits} adalah {size} alamat",
+"Dikurangi jaringan dan broadcast: {usable}"
+]
+},
+"same_network": {
+"title": "Jaringan sama?",
+"prompt": "Sebuah perangkat beralamat {addr}/{p}. Bisakah ia mencapai {b} langsung, tanpa gateway?",
+"hint": "Cari alamat jaringan keduanya lalu bandingkan.",
+"steps": [
+"{addr}/{p} ada di {net}/{p}",
+"{b}/{p} ada di {netb}/{p}"
+],
+"yes": "Jaringannya sama: perangkat menanyakan tujuan dengan ARP dan mengirim langsung.",
+"no": "Jaringannya berbeda: paket menuju gateway bawaan."
+},
+"prefix_for_hosts": {
+"title": "Jaringan terkecil yang cukup",
+"prompt": "Prefiks terpanjang mana yang masih muat {hosts} host?",
+"hint": "Tambah dua untuk jaringan dan broadcast, lalu cari pangkat dua berikutnya.",
+"steps": [
+"{hosts} host + jaringan + broadcast = {need} alamat",
+"Pangkat dua berikutnya {power}, memakai {bits} bit host",
+"32 − {bits} = /{q}"
+]
+},
+"subnet_count": {
+"title": "Berapa subnet?",
+"prompt": "{parent} dibagi menjadi jaringan /{p}. Ada berapa?",
+"hint": "Hitung berapa bit yang pindah dari host ke jaringan.",
+"steps": [
+"Bit pinjaman: {p} − {pp} = {borrow}",
+"Setiap bit pinjaman menggandakan jumlah: 2 pangkat {borrow}"
+]
+},
+"scope": {
+"title": "Alamat jenis apa?",
+"prompt": "Alamat jenis apa {a}?",
+"hint": "Lihat oktet pertama, lalu kedua. Yang sering terlewat: 172.16–172.31 dan 100.64–100.127.",
+"scope_block": "{a} ada di dalam {block} ({rfc})",
+"scope_public": "{a} tidak ada di blok khusus mana pun, jadi alamat publik biasa",
+"steps": []
+},
+"summarize": {
+"title": "Ringkas rute",
+"prompt": "Tulis jaringan ini sebagai satu blok: {list}",
+"hint": "Ada berapa jaringan? Prefiks berkurang sebanyak bit yang diperlukan untuk membedakannya.",
+"steps": [
+"{count} jaringan bersebelahan perlu {k} bit untuk dibedakan",
+"/{child} − {k} = /{q}",
+"Jaringan pertama ada di batas /{q}, jadi bloknya {sum}"
+]
+},
+"v6_shorten": {
+"title": "Singkatkan alamat",
+"prompt": "Tulis `{full}` sesingkat yang diizinkan aturan.",
+"hint": "Buang dulu nol di depan setiap grup. Lalu ganti deretan grup nol terpanjang dengan ::, satu kali saja.",
+"steps": [
+"Tanpa nol di depan: `{bare}`",
+"Deretan grup nol terpanjang menjadi :: (yang pertama jika sama panjang)",
+"Hasil: `{addr}`"
+]
+},
+"v6_expand": {
+"title": "Tulis lengkap",
+"prompt": "Tulis `{addr}` secara lengkap: 8 grup berisi 4 digit.",
+"hint": "Hitung grup yang terlihat. :: mewakili yang kurang.",
+"steps": [
+"Isi tempat :: dengan 0000 sampai ada 8 grup",
+"Lengkapi setiap grup menjadi 4 digit dengan nol di kiri",
+"Hasil: `{full}`"
+]
+},
+"v6_valid": {
+"title": "Apakah sah?",
+"prompt": "Apakah `{shown}` alamat IPv6 yang sah?",
+"hint": "Periksa tiga hal: 8 grup atau satu ::, paling banyak 4 digit per grup, hanya 0–9 dan a–f.",
+"ok": "Total 8 grup, tidak ada yang lebih dari 4 digit, hanya digit heksadesimal. Huruf besar boleh, huruf kecil dianjurkan.",
+"steps": []
+},
+"v6_type": {
+"title": "Alamat jenis apa?",
+"prompt": "Alamat jenis apa `{a}`?",
+"hint": "Lihat grup pertama: 2 atau 3, fe80, fc atau fd, ff.",
+"block": "`{a}` ada di dalam {block} ({rfc})",
+"steps": []
+},
+"v6_network": {
+"title": "Jaringan sebuah alamat",
+"prompt": "Di jaringan mana `{addr}`/{p}? Tulis alamat pertamanya.",
+"hint": "/{p} mencakup {d} digit heksadesimal utuh. Pertahankan dan jadikan sisanya nol.",
+"steps": [
+"Lengkap: `{full}`. {d} digit pertama tetap",
+"Semua setelahnya menjadi 0: `{net}`"
+],
+"inside": "Batas jatuh di dalam digit berikutnya, {digit} = `{dbits}`. Pertahankan {rest} bitnya: `{kbits}` = {kept}"
+},
+"v6_subnets": {
+"title": "Berapa jaringan /64?",
+"prompt": "Berapa jaringan /64 yang muat di `{block}`?",
+"hint": "Hitung bit di antara /{p} dan /64.",
+"steps": [
+"64 − {p} = {k} bit untuk nomor subnet",
+"2 pangkat {k} jaringan"
+]
+},
+"v6_eui64": {
+"title": "Alamat dari alamat perangkat keras",
+"prompt": "Sebuah kartu beralamat perangkat keras `{mac}`. Alamat apa yang didapatnya di `{net}` dengan EUI-64?",
+"hint": "Taruh ff:fe di tengah, lalu balik bit ke-7 dari bita pertama.",
+"steps": [
+"ff:fe di tengah: `{mid}`",
+"Bita pertama {first} menjadi {flip}",
+"Digabung dengan prefiks: `{ans}`"
+]
+},
+"v6_solicited": {
+"title": "Grup solicited-node",
+"prompt": "Di grup multicast mana perangkat beralamat `{addr}` menunggu pertanyaan tetangga?",
+"hint": "ff02::1:ff dan 6 digit heksadesimal terakhir alamat.",
+"steps": [
+"6 digit terakhir: `{last}`",
+"Diletakkan setelah ff02::1:ff: `{ans}`"
+]
+}
+}
+}

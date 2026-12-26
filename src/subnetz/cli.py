@@ -7,13 +7,14 @@ from subnetz.engine import ask
 
 
 def system_language():
+    """The locale name; the engine finds the language in it."""
     name = os.environ.get("LC_ALL") or os.environ.get("LC_MESSAGES") or os.environ.get("LANG") or ""
     if not name:
         try:
             name = locale.getlocale()[0] or ""
         except ValueError:
             pass
-    return "tr" if name.lower().startswith(("tr", "turkish")) else "en"
+    return name
 
 
 def main(argv=None):

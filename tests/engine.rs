@@ -90,7 +90,7 @@ fn practice_questions_are_sound() {
                      "last_host", "same_network", "prefix_for_hosts", "subnet_count", "scope", "summarize", "v6_shorten",
                      "v6_expand", "v6_valid", "v6_type", "v6_network", "v6_subnets", "v6_eui64", "v6_solicited"] {
             for level in 1..=3 {
-                for seed in 0..300 {
+                for seed in 0..60 {
                     let base = json!({"op": "quiz", "kind": kind, "level": level, "seed": seed, "lang": lang});
                     let q = ask(base.clone());
                     let mut c = base.clone();
@@ -115,8 +115,8 @@ fn practice_questions_are_sound() {
             }
         }
     }
-    assert!(valid[0] > 600 && valid[1] > 600, "{valid:?}");
-    assert!(yes[0] > 600 && yes[1] > 600, "{yes:?}");
+    assert!(valid[0] > 1000 && valid[1] > 1000, "{valid:?}");
+    assert!(yes[0] > 1000 && yes[1] > 1000, "{yes:?}");
 }
 
 fn shape(v: &Value, path: String, out: &mut Vec<String>) {
@@ -128,7 +128,19 @@ fn shape(v: &Value, path: String, out: &mut Vec<String>) {
 }
 
 #[test]
-fn both_languages_have_the_same_content() {
+fn languages_have_the_same_content() {
+    // the other languages have no lessons and concepts yet, and take the terminal help from English
+    let texts = |v: &Value| {
+        let mut out = vec![];
+        for part in ["errors", "scopes", "roles", "choices", "quiz"] {
+            shape(&v[part], part.into(), &mut out);
+        }
+        out.sort();
+        out
+    };
+    for lang in content::LANGS {
+        assert_eq!(texts(content::texts("en")), texts(content::texts(lang)), "{lang}");
+    }
     let (mut en, mut tr) = (vec![], vec![]);
     shape(content::texts("en"), String::new(), &mut en);
     shape(content::texts("tr"), String::new(), &mut tr);
@@ -136,9 +148,9 @@ fn both_languages_have_the_same_content() {
     tr.sort();
     assert_eq!(en, tr);
     for lang in content::LANGS {
-        let concepts = &content::texts(lang)["concepts"];
+        let concepts = &content::section(lang, "concepts");
         for lesson in content::lessons(lang).as_array().unwrap() {
-            let words = content::texts(lang)["lessons"][lesson["id"].as_str().unwrap()]["steps"].as_array().unwrap().len();
+            let words = content::section(lang, "lessons")[lesson["id"].as_str().unwrap()]["steps"].as_array().unwrap().len();
             assert_eq!(words, lesson["steps"].as_array().unwrap().len());
             for step in lesson["steps"].as_array().unwrap() {
                 assert_eq!(step["goal"].is_null(), step["goal_text"].is_null(), "{step}");
@@ -165,6 +177,14 @@ fn command_line() {
     assert!(run("split 10.0.0.0/24 --to /26 --json", "en").1.contains("10.0.0.192/26"));
     assert!(run("quiz --seed 7 --lang tr", "en").1.contains("--seed 7"));
     assert_eq!(run("learn", "en").1.lines().count(), 22);
+    for (name, code) in [("de_DE.UTF-8", "de"), ("zh-CN", "zh"), ("Turkish_Türkiye.1254", "tr"), ("C.UTF-8", "en"), ("", "en"), ("xx", "en")] {
+        assert_eq!(content::pick(name), code);
+    }
+    for lang in content::LANGS {
+        let text = run("192.168.10.77/26", lang).1;
+        assert!(text.contains(content::texts(lang)["scopes"]["private"].as_str().unwrap()), "{text}");
+        assert!(run("learn", lang).1.len() > 100 && !run("quiz --kind mask_to_prefix --seed 3 --answer 1", lang).1.contains('{'));
+    }
     assert!(run("explain mask", "tr").1.contains("RFC 950"));
 }
 

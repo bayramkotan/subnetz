@@ -1,0 +1,303 @@
+{
+"cli": {
+"address": "地址",
+"mask": "掩码",
+"network": "网络",
+"prefix": "前缀",
+"wildcard": "Wildcard",
+"first": "首个主机",
+"last": "末个主机",
+"broadcast": "广播",
+"size": "地址数",
+"usable": "可用主机",
+"role": "该地址是",
+"scope": "类型",
+"ptr": "反向 DNS",
+"free": "空闲",
+"right": "正确：{a}",
+"wrong": "答案是 {a}",
+"full": "完整写法",
+"first_address": "首个地址",
+"last_address": "末个地址",
+"nets64": "包含的 /64 网络",
+"solicited": "监听",
+"mac": "硬件地址",
+"inner_v4": "内含 IPv4",
+"same": "是，同一网络",
+"different": "否，不同网络"
+},
+"scopes": {
+"public": "公网",
+"private": "私有",
+"loopback": "Loopback",
+"link-local": "Link-local",
+"cgnat": "运营商 NAT（共享）",
+"documentation": "文档示例",
+"multicast": "Multicast",
+"reserved": "保留",
+"this-network": "“本网络”",
+"limited-broadcast": "受限广播",
+"benchmark": "性能测试",
+"ietf": "IETF 协议",
+"relay6to4": "旧 6to4 中继",
+"unspecified": "未指定",
+"loopback6": "Loopback",
+"mapped": "IPv4 映射",
+"nat64": "NAT64",
+"discard": "丢弃专用",
+"teredo": "Teredo 隧道",
+"documentation6": "文档示例",
+"ietf6": "IETF 协议",
+"6to4": "6to4 隧道",
+"link-local6": "Link-local",
+"site-local": "站点本地（已废止）",
+"multicast6": "Multicast",
+"ula": "唯一本地（ULA）",
+"gua": "全球",
+"reserved6": "未分配"
+},
+"roles": {
+"network": "网络地址",
+"broadcast": "广播地址",
+"host": "主机地址",
+"p2p": "点对点链路的一端",
+"single": "单个地址",
+"group": "组的地址",
+"router-anycast": "网络名称，也能到达其路由器",
+"interface": "接口的地址"
+},
+"choices": {
+"yes": "是，同一网络",
+"no": "否，不同网络",
+"valid": "有效",
+"invalid": "无效"
+},
+"errors": {
+"empty": "请输入地址，例如 192.168.10.77/26。",
+"octet_count": "IPv4 地址由点分隔的 4 个数字组成；这里有 {x} 个。",
+"octet_chars": "“{x}”不是数字。每一部分必须是 0 到 255 的数字。",
+"octet_range": "{x} 放不进 8 位。最大的八位组是 255。",
+"leading_zero": "请去掉 {x} 开头的零。有些程序会按八进制读取，从而到达另一个地址。",
+"prefix_range": "“{x}”不是前缀长度。请使用 0 到 32 的数字。",
+"mask_gap": "{x} 不是有效掩码：值为 1 的位必须在前面，中间没有空缺。",
+"split_range": "无法划分为 {x}。新前缀至少要和当前一样长，最长为 /32。",
+"needs_empty": "请至少添加一个有一台或更多主机的网络。",
+"vlsm_full": "“{x}”没有空间了。请使用更大的块或更少的主机。",
+"unknown_op": "未知操作：{x}",
+"unknown_quiz": "未知题型：{x}",
+"mixed_family": "{x} 属于另一个 IP 版本。请全部使用 IPv4 或全部使用 IPv6。",
+"v6_zone": "请去掉百分号后面的部分。在 {x} 中，它指某台电脑的一块网卡，不属于地址。",
+"v6_double": "“{x}”多次使用了 ::，这样就无法知道每处各代表多少个零。",
+"v6_colon": "“{x}”的边缘多了或少了一个冒号。单个冒号两侧都必须有一组。",
+"v6_digit": "“{x}”不是十六进制组。只允许 0–9 和 a–f。",
+"v6_long": "“{x}”太长。一组最多 4 个十六进制数字。",
+"v6_many": ":: 必须至少代替一组，但 8 组中已经写了 {x} 组。",
+"v6_count": "IPv6 地址有 8 组；这里有 {x} 组，也没有 :: 来补足其余部分。",
+"prefix6_range": "“{x}”不是 IPv6 前缀长度。请使用 0 到 128 的数字。",
+"vlsm6": "IPv6 网络不按主机数定大小：每个网络都分到一个 /64。",
+"mac": "“{x}”不是硬件地址。请写 12 个十六进制数字，例如 00:1a:2b:3c:4d:5e。",
+"eui64_prefix": "EUI-64 会填满 64 位，所以网络必须是 /64，而不是 {x}。"
+},
+"quiz": {
+"to_binary": {
+"title": "十进制转二进制",
+"prompt": "用 8 位写出 {n}。",
+"hint": "每次减去放得下的最大权值：128, 64, 32, 16, 8, 4, 2, 1。",
+"steps": [
+"{n} = {sum}",
+"在用到的权值下写 1，其余写 0：`{bits}`"
+]
+},
+"from_binary": {
+"title": "二进制转十进制",
+"prompt": "`{bits}` 是多少？",
+"hint": "把下面是 1 的权值加起来。",
+"steps": [
+"为 1 的权值有 {sum}",
+"加起来是 {n}"
+]
+},
+"prefix_to_mask": {
+"title": "前缀转掩码",
+"prompt": "把 /{p} 写成点分掩码。",
+"hint": "每满 8 位写 255，再算出剩下的那个八位组。",
+"steps": [
+"/{p} 表示 {full} 个完整八位组，外加 {rest} 个为 1 的位",
+"边界所在的八位组是 {maskoctet}",
+"掩码：{mask}"
+]
+},
+"mask_to_prefix": {
+"title": "掩码转前缀",
+"prompt": "{mask} 的前缀长度是多少？",
+"hint": "数一数为 1 的位。一个 255 算 8 位。",
+"steps": [
+"{full} 个八位组是 255：{full} × 8 位",
+"下一个八位组再加 {rest} 位",
+"合计：/{p}"
+]
+},
+"network": {
+"title": "网络地址",
+"prompt": "{addr}/{p} 的网络地址是什么？",
+"hint": "第 {octet} 个八位组的块大小是 {step}。找出等于或刚好小于该值的倍数。",
+"steps": [
+"边界落在第 {octet} 个八位组，那里的掩码是 {maskoctet}",
+"块大小：256 − {maskoctet} = {step}",
+"{value} 在 {from} 与 {to} 之间，所以块从 {from} 开始",
+"网络地址：{net}"
+]
+},
+"broadcast": {
+"title": "广播地址",
+"prompt": "{addr}/{p} 的广播地址是什么？",
+"hint": "找到下一个块的起点，再退一。",
+"steps": [
+"第 {octet} 个八位组的块大小：256 − {maskoctet} = {step}",
+"这个块在第 {octet} 个八位组中从 {from} 到 {to}",
+"末个地址中，后面的八位组全是 255",
+"广播地址：{bcast}"
+]
+},
+"last_host": {
+"title": "最后一个可用主机",
+"prompt": "{addr}/{p} 所在网络的最后一个可用主机地址是什么？",
+"hint": "它就在广播地址之前。",
+"steps": [
+"网络是 {net}/{p}",
+"它的广播地址是 {bcast}",
+"减一：{last}"
+]
+},
+"host_count": {
+"title": "多少台主机？",
+"prompt": "一个 /{p} 网络有多少台可用主机？",
+"hint": "数出主机位，取 2 的相应次幂，再减二。",
+"steps": [
+"主机位：32 − {p} = {hostbits}",
+"2 的 {hostbits} 次方是 {size} 个地址",
+"减去网络和广播：{usable}"
+]
+},
+"same_network": {
+"title": "同一网络？",
+"prompt": "一台设备的地址是 {addr}/{p}。它能不经网关直接到达 {b} 吗？",
+"hint": "求出两者的网络地址再比较。",
+"steps": [
+"{addr}/{p} 位于 {net}/{p}",
+"{b}/{p} 位于 {netb}/{p}"
+],
+"yes": "网络相同：设备用 ARP 查找目标并直接投递。",
+"no": "网络不同：数据包发往默认网关。"
+},
+"prefix_for_hosts": {
+"title": "够用的最小网络",
+"prompt": "能容纳 {hosts} 台主机的最长前缀是多少？",
+"hint": "为网络和广播加二，再找下一个 2 的幂。",
+"steps": [
+"{hosts} 台主机 + 网络 + 广播 = {need} 个地址",
+"下一个 2 的幂是 {power}，需要 {bits} 个主机位",
+"32 − {bits} = /{q}"
+]
+},
+"subnet_count": {
+"title": "多少个子网？",
+"prompt": "{parent} 划分为 /{p} 网络，共有多少个？",
+"hint": "数一数有多少位从主机移到了网络。",
+"steps": [
+"借用的位：{p} − {pp} = {borrow}",
+"每借一位数量翻倍：2 的 {borrow} 次方"
+]
+},
+"scope": {
+"title": "哪种地址？",
+"prompt": "{a} 是哪种地址？",
+"hint": "先看第一个八位组，再看第二个。172.16–172.31 和 100.64–100.127 很容易漏掉。",
+"scope_block": "{a} 位于 {block}（{rfc}）",
+"scope_public": "{a} 不在任何特殊块中，所以是普通公网地址",
+"steps": []
+},
+"summarize": {
+"title": "汇总路由",
+"prompt": "把这些网络写成一个块：{list}",
+"hint": "共有几个网络？区分它们需要多少位，前缀就减少多少位。",
+"steps": [
+"区分 {count} 个相邻网络需要 {k} 位",
+"/{child} − {k} = /{q}",
+"第一个网络位于 /{q} 边界上，所以块是 {sum}"
+]
+},
+"v6_shorten": {
+"title": "缩短地址",
+"prompt": "按规则把 `{full}` 写到最短。",
+"hint": "先去掉每组开头的零，再把最长的一串零组用 :: 代替，只能一次。",
+"steps": [
+"去掉开头的零：`{bare}`",
+"最长的一串零组变成 ::（一样长时取第一串）",
+"结果：`{addr}`"
+]
+},
+"v6_expand": {
+"title": "写出完整地址",
+"prompt": "写出 `{addr}` 的完整形式：8 组，每组 4 个数字。",
+"hint": "数一数看得见的组。:: 代表缺少的组。",
+"steps": [
+"用 0000 填补 :: 的位置，直到有 8 组",
+"在左侧补零，使每组都有 4 个数字",
+"结果：`{full}`"
+]
+},
+"v6_valid": {
+"title": "有效吗？",
+"prompt": "`{shown}` 是有效的 IPv6 地址吗？",
+"hint": "检查三点：8 组或只有一个 ::，每组最多 4 个数字，只含 0–9 和 a–f。",
+"ok": "共 8 组，没有超过 4 个数字的组，全是十六进制数字。允许大写，但建议小写。",
+"steps": []
+},
+"v6_type": {
+"title": "哪种地址？",
+"prompt": "`{a}` 是哪种地址？",
+"hint": "看第一组：2 或 3、fe80、fc 或 fd、ff。",
+"block": "`{a}` 位于 {block}（{rfc}）",
+"steps": []
+},
+"v6_network": {
+"title": "地址所在的网络",
+"prompt": "`{addr}`/{p} 在哪个网络？写出该网络的首个地址。",
+"hint": "/{p} 覆盖 {d} 个完整的十六进制数字。保留它们，其余清零。",
+"steps": [
+"完整写法：`{full}`。前 {d} 个数字保留",
+"之后全部变成 0：`{net}`"
+],
+"inside": "边界落在下一个数字内部，{digit} = `{dbits}`。保留其中 {rest} 位：`{kbits}` = {kept}"
+},
+"v6_subnets": {
+"title": "多少个 /64 网络？",
+"prompt": "`{block}` 能容纳多少个 /64 网络？",
+"hint": "数一数 /{p} 与 /64 之间的位。",
+"steps": [
+"64 − {p} = {k} 位用于子网编号",
+"2 的 {k} 次方个网络"
+]
+},
+"v6_eui64": {
+"title": "由硬件地址得出地址",
+"prompt": "一块网卡的硬件地址是 `{mac}`。用 EUI-64 它在 `{net}` 中得到什么地址？",
+"hint": "在中间插入 ff:fe，再翻转第一个字节的第 7 位。",
+"steps": [
+"中间加上 ff:fe：`{mid}`",
+"第一个字节 {first} 变成 {flip}",
+"与前缀合在一起：`{ans}`"
+]
+},
+"v6_solicited": {
+"title": "被请求节点组",
+"prompt": "地址为 `{addr}` 的设备在哪个组播组中等待邻居的询问？",
+"hint": "ff02::1:ff 加上地址的最后 6 个十六进制数字。",
+"steps": [
+"最后 6 个数字是 `{last}`",
+"放在 ff02::1:ff 之后：`{ans}`"
+]
+}
+}
+}

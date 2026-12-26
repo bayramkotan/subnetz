@@ -72,7 +72,7 @@
 "invalid":"Not valid"
 },
 "cli":{
-"help":"subnetz: IPv4 and IPv6 addressing and subnetting, explained\n\n  subnetz 192.168.10.77/26            inspect an address\n  subnetz 2001:db8:a:1::25/64         IPv6 works everywhere too\n  subnetz eui64 00:1a:2b:3c:4d:5e 2001:db8:a:1::/64\n  subnetz split 10.0.0.0/24 --to 26   cut into equal subnets\n  subnetz vlsm 10.0.0.0/24 office=100 lab=50 link=2\n  subnetz sum 10.1.4.0/24 10.1.5.0/24 summarise blocks\n  subnetz same 10.0.0.5/24 10.0.1.5   on the same network?\n  subnetz route 10.1.5.20 0.0.0.0/0 10.1.0.0/16 10.1.5.0/24\n  subnetz learn [lesson]              read the lessons\n  subnetz explain [concept]           look up a concept\n  subnetz quiz [--kind K] [--level 1-3] [--seed N] [--answer A]\n\n  --json  machine-readable output    --lang en|tr    -v  version",
+"help":"subnetz: IPv4 and IPv6 addressing and subnetting, explained\n\n  subnetz 192.168.10.77/26            inspect an address\n  subnetz 2001:db8:a:1::25/64         IPv6 works everywhere too\n  subnetz eui64 00:1a:2b:3c:4d:5e 2001:db8:a:1::/64\n  subnetz split 10.0.0.0/24 --to 26   cut into equal subnets\n  subnetz vlsm 10.0.0.0/24 office=100 lab=50 link=2\n  subnetz sum 10.1.4.0/24 10.1.5.0/24 summarise blocks\n  subnetz same 10.0.0.5/24 10.0.1.5   on the same network?\n  subnetz route 10.1.5.20 0.0.0.0/0 10.1.0.0/16 10.1.5.0/24\n  subnetz learn [lesson]              read the lessons\n  subnetz explain [concept]           look up a concept\n  subnetz quiz [--kind K] [--level 1-3] [--seed N] [--answer A]\n\n  --json  machine-readable output    --lang en|tr|de|…    -v  version",
 "address":"Address",
 "mask":"Mask",
 "network":"Network",
@@ -93,8 +93,8 @@
 "different":"Different networks",
 "no_route":"No route matches: the packet is dropped.",
 "answer_with":"Answer with:",
-"right":"Correct.",
-"wrong":"Not quite. The answer is",
+"right":"Correct. {a}",
+"wrong":"Not quite. The answer is {a}",
 "full":"Full spelling",
 "first_address":"First address",
 "last_address":"Last address",

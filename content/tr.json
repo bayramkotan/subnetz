@@ -72,7 +72,7 @@
 "invalid":"Geçersiz"
 },
 "cli":{
-"help":"subnetz: IPv4 ve IPv6 adresleme ve alt ağlar, açıklamalı\n\n  subnetz 192.168.10.77/26            adresi incele\n  subnetz 2001:db8:a:1::25/64         IPv6 da her komutta çalışır\n  subnetz eui64 00:1a:2b:3c:4d:5e 2001:db8:a:1::/64\n  subnetz split 10.0.0.0/24 --to 26   eşit alt ağlara böl\n  subnetz vlsm 10.0.0.0/24 ofis=100 lab=50 hat=2\n  subnetz sum 10.1.4.0/24 10.1.5.0/24 blokları özetle\n  subnetz same 10.0.0.5/24 10.0.1.5   aynı ağda mı?\n  subnetz route 10.1.5.20 0.0.0.0/0 10.1.0.0/16 10.1.5.0/24\n  subnetz learn [ders]                dersleri oku\n  subnetz explain [kavram]            kavrama bak\n  subnetz quiz [--kind K] [--level 1-3] [--seed N] [--answer A]\n\n  --json  makine için çıktı    --lang en|tr    -v  sürüm",
+"help":"subnetz: IPv4 ve IPv6 adresleme ve alt ağlar, açıklamalı\n\n  subnetz 192.168.10.77/26            adresi incele\n  subnetz 2001:db8:a:1::25/64         IPv6 da her komutta çalışır\n  subnetz eui64 00:1a:2b:3c:4d:5e 2001:db8:a:1::/64\n  subnetz split 10.0.0.0/24 --to 26   eşit alt ağlara böl\n  subnetz vlsm 10.0.0.0/24 ofis=100 lab=50 hat=2\n  subnetz sum 10.1.4.0/24 10.1.5.0/24 blokları özetle\n  subnetz same 10.0.0.5/24 10.0.1.5   aynı ağda mı?\n  subnetz route 10.1.5.20 0.0.0.0/0 10.1.0.0/16 10.1.5.0/24\n  subnetz learn [ders]                dersleri oku\n  subnetz explain [kavram]            kavrama bak\n  subnetz quiz [--kind K] [--level 1-3] [--seed N] [--answer A]\n\n  --json  makine için çıktı    --lang en|tr|de|…    -v  sürüm",
 "address":"Adres",
 "mask":"Maske",
 "network":"Ağ",
@@ -93,8 +93,8 @@
 "different":"Farklı ağlar",
 "no_route":"Uyan rota yok: paket düşürülür.",
 "answer_with":"Yanıtlamak için:",
-"right":"Doğru.",
-"wrong":"Olmadı. Doğru yanıt:",
+"right":"Doğru. {a}",
+"wrong":"Olmadı. Doğru yanıt: {a}",
 "full":"Uzun yazılış",
 "first_address":"İlk adres",
 "last_address":"Son adres",

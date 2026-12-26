@@ -1,6 +1,6 @@
 [package]
 name = "subnetz"
-version = "0.0.2"
+version = "0.0.3"
 edition = "2021"
 rust-version = "1.87"
 description = "IPv4 and IPv6 addressing engine that explains itself: inspect, split, VLSM, EUI-64, summarise, route lookup, lessons and practice"

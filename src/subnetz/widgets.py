@@ -6,7 +6,7 @@ from PySide6.QtGui import QCursor, QGuiApplication
 from PySide6.QtWidgets import QButtonGroup, QFrame, QHBoxLayout, QLabel, QPushButton, QScrollArea, QVBoxLayout, QWidget
 
 from subnetz import theme
-from subnetz.strings import tr
+from subnetz.strings import ltr, rtl, tr
 
 SUP = dict(zip("ⁿʰ⁰¹²³⁴⁵⁶⁷⁸⁹", "nh0123456789"))
 
@@ -14,7 +14,7 @@ SUP = dict(zip("ⁿʰ⁰¹²³⁴⁵⁶⁷⁸⁹", "nh0123456789"))
 def rich(text):
     """`[[id|label]]`, `**bold**` and backticks to HTML."""
     c = theme.current
-    text = text.replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>")
+    text = ltr(text).replace("&", "&amp;").replace("<", "&lt;").replace("\n", "<br>")
     text = re.sub("|".join(SUP), lambda m: f"<sup>{SUP[m[0]]}</sup>", text)
     text = re.sub(r"\*\*([^*]+)\*\*", r"<b>\1</b>", text)
     text = re.sub(r"`([^`]+)`", rf'<span style="font-family:{theme.MONO};font-weight:700">\1</span>', text)
@@ -28,7 +28,17 @@ def label(text="", kind="", wrap=False, select=False):
     w.setWordWrap(wrap)
     if select:
         w.setTextInteractionFlags(Qt.TextSelectableByMouse)
+    if kind == "mono" and rtl():        # addresses and keys: read from the left, but placed at the right
+        w.setLayoutDirection(Qt.LeftToRight)
+        w.setAlignment(Qt.AlignRight | Qt.AlignVCenter)
     return w
+
+
+def english(*widgets):
+    """Texts that are still in English keep their own direction in a right-to-left window."""
+    if rtl():
+        for w in widgets:
+            w.setLayoutDirection(Qt.LeftToRight)
 
 
 class Text(QLabel):
@@ -162,6 +172,7 @@ class Popover(QFrame):
         super().__init__(window, Qt.Popup | Qt.FramelessWindowHint | Qt.NoDropShadowWindowHint)
         self.setAttribute(Qt.WA_TranslucentBackground)      # for the round corners
         self.window_, self.current = window, None
+        english(self)
         self.setObjectName("popover")
         box = QVBoxLayout(self)
         box.setContentsMargins(20, 16, 20, 16)

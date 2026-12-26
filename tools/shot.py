@@ -12,7 +12,7 @@ out, page, lang, look, step, family = (sys.argv[1:] + [None] * 6)[:6]
 app = make_app()
 store = QSettings(os.path.join(tempfile.mkdtemp(), "s.ini"), QSettings.IniFormat)
 store.setValue("lang", lang or "en")
-store.setValue("theme", look or "cat6")
+store.setValue("theme", look or "kilim")
 store.setValue("family", family or 4)
 store.setValue("motion", "false")
 if step:

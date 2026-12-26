@@ -1,0 +1,303 @@
+{
+"cli": {
+"address": "Adres",
+"mask": "Masker",
+"network": "Netwerk",
+"prefix": "Prefix",
+"wildcard": "Wildcard",
+"first": "Eerste host",
+"last": "Laatste host",
+"broadcast": "Broadcast",
+"size": "Adressen",
+"usable": "Bruikbare hosts",
+"role": "Dit adres is",
+"scope": "Soort",
+"ptr": "Reverse DNS",
+"free": "vrij",
+"right": "Goed: {a}",
+"wrong": "Het antwoord is {a}",
+"full": "Voluit",
+"first_address": "Eerste adres",
+"last_address": "Laatste adres",
+"nets64": "/64-netwerken erin",
+"solicited": "Luistert op",
+"mac": "Hardwareadres",
+"inner_v4": "IPv4 erin",
+"same": "Ja, zelfde netwerk",
+"different": "Nee, verschillende netwerken"
+},
+"scopes": {
+"public": "Openbaar",
+"private": "Privé",
+"loopback": "Loopback",
+"link-local": "Link-local",
+"cgnat": "Provider-NAT (gedeeld)",
+"documentation": "Documentatie",
+"multicast": "Multicast",
+"reserved": "Gereserveerd",
+"this-network": "“Dit netwerk”",
+"limited-broadcast": "Beperkte broadcast",
+"benchmark": "Prestatietests",
+"ietf": "IETF-protocollen",
+"relay6to4": "Voormalige 6to4-relay",
+"unspecified": "Niet gespecificeerd",
+"loopback6": "Loopback",
+"mapped": "IPv4-mapped",
+"nat64": "NAT64",
+"discard": "Om weg te gooien",
+"teredo": "Teredo-tunnel",
+"documentation6": "Documentatie",
+"ietf6": "IETF-protocollen",
+"6to4": "6to4-tunnel",
+"link-local6": "Link-local",
+"site-local": "Site-local (ingetrokken)",
+"multicast6": "Multicast",
+"ula": "Lokaal uniek (ULA)",
+"gua": "Wereldwijd",
+"reserved6": "Niet toegewezen"
+},
+"roles": {
+"network": "Netwerkadres",
+"broadcast": "Broadcastadres",
+"host": "Hostadres",
+"p2p": "Uiteinde van een punt-naar-puntverbinding",
+"single": "Eén enkel adres",
+"group": "Adres van een groep",
+"router-anycast": "Naam van het netwerk, bereikt ook de routers",
+"interface": "Adres van een interface"
+},
+"choices": {
+"yes": "Ja, zelfde netwerk",
+"no": "Nee, verschillende netwerken",
+"valid": "Geldig",
+"invalid": "Ongeldig"
+},
+"errors": {
+"empty": "Typ een adres, bijvoorbeeld 192.168.10.77/26.",
+"octet_count": "Een IPv4-adres heeft 4 getallen met punten ertussen; dit heeft er {x}.",
+"octet_chars": "“{x}” is geen getal. Elk deel moet een getal van 0 tot 255 zijn.",
+"octet_range": "{x} past niet in 8 bits. Het grootste octet is 255.",
+"leading_zero": "Schrijf {x} zonder de nul vooraan. Sommige programma’s lezen het als octaal en bereiken een ander adres.",
+"prefix_range": "“{x}” is geen prefixlengte. Gebruik een getal van 0 tot 32.",
+"mask_gap": "{x} is geen geldig masker: de 1-bits moeten vooraan staan, zonder gaten.",
+"split_range": "Verdelen in {x} kan niet. De nieuwe prefix moet minstens zo lang zijn als de huidige en hoogstens /32.",
+"needs_empty": "Voeg minstens één netwerk met één of meer hosts toe.",
+"vlsm_full": "Geen plaats meer voor “{x}”. Neem een groter blok of minder hosts.",
+"unknown_op": "Onbekende bewerking: {x}",
+"unknown_quiz": "Onbekend soort vraag: {x}",
+"mixed_family": "{x} hoort bij de andere IP-versie. Gebruik overal IPv4 of IPv6, niet allebei.",
+"v6_zone": "Laat het deel na het procentteken weg. In {x} noemt het een netwerkkaart van één computer en hoort het niet bij het adres.",
+"v6_double": "“{x}” gebruikt :: meer dan eens. Dan weet niemand hoeveel nullen bij elk horen.",
+"v6_colon": "“{x}” heeft aan de rand een dubbelepunt te veel of te weinig. Een enkele dubbelepunt moet aan beide kanten een groep hebben.",
+"v6_digit": "“{x}” is geen hexadecimale groep. Alleen 0–9 en a–f mogen.",
+"v6_long": "“{x}” is te lang. Een groep heeft hoogstens 4 hexadecimale cijfers.",
+"v6_many": ":: moet minstens één groep vervangen, maar {x} van de 8 groepen staan er al.",
+"v6_count": "Een IPv6-adres heeft 8 groepen; dit heeft er {x} en geen :: om de rest te vullen.",
+"prefix6_range": "“{x}” is geen IPv6-prefixlengte. Gebruik een getal van 0 tot 128.",
+"vlsm6": "IPv6-netwerken krijgen geen maat naar het aantal hosts: elk netwerk krijgt een /64.",
+"mac": "“{x}” is geen hardwareadres. Schrijf 12 hexadecimale cijfers, bijvoorbeeld 00:1a:2b:3c:4d:5e.",
+"eui64_prefix": "EUI-64 vult 64 bits, dus het netwerk moet een /64 zijn, niet {x}."
+},
+"quiz": {
+"to_binary": {
+"title": "Decimaal naar binair",
+"prompt": "Schrijf {n} als 8 bits.",
+"hint": "Trek steeds de grootste waarde af die past: 128, 64, 32, 16, 8, 4, 2, 1.",
+"steps": [
+"{n} = {sum}",
+"Zet een 1 onder elke gebruikte waarde en een 0 onder de rest: `{bits}`"
+]
+},
+"from_binary": {
+"title": "Binair naar decimaal",
+"prompt": "Welk getal is `{bits}`?",
+"hint": "Tel de waarden met een 1 eronder op.",
+"steps": [
+"De waarden met een 1 zijn {sum}",
+"Samen {n}"
+]
+},
+"prefix_to_mask": {
+"title": "Prefix naar masker",
+"prompt": "Schrijf /{p} als masker met punten.",
+"hint": "Vul 255 in voor elke volle groep van 8 en bereken dan het octet dat overblijft.",
+"steps": [
+"/{p} betekent {full} volle octetten en nog {rest} 1-bits",
+"Het octet met de grens is {maskoctet}",
+"Masker: {mask}"
+]
+},
+"mask_to_prefix": {
+"title": "Masker naar prefix",
+"prompt": "Welke prefixlengte is {mask}?",
+"hint": "Tel de 1-bits. Een 255 telt voor 8.",
+"steps": [
+"{full} octetten zijn 255: {full} × 8 bits",
+"Het volgende octet geeft {rest} bits",
+"Totaal: /{p}"
+]
+},
+"network": {
+"title": "Netwerkadres",
+"prompt": "Wat is het netwerkadres van {addr}/{p}?",
+"hint": "De blokgrootte in octet {octet} is {step}. Zoek het veelvoud gelijk aan of net onder de waarde.",
+"steps": [
+"De grens valt in octet {octet}, waar het masker {maskoctet} is",
+"Blokgrootte: 256 − {maskoctet} = {step}",
+"{value} ligt tussen {from} en {to}, dus het blok begint bij {from}",
+"Netwerkadres: {net}"
+]
+},
+"broadcast": {
+"title": "Broadcastadres",
+"prompt": "Wat is het broadcastadres van {addr}/{p}?",
+"hint": "Zoek waar het volgende blok begint en ga één terug.",
+"steps": [
+"Blokgrootte in octet {octet}: 256 − {maskoctet} = {step}",
+"Dit blok loopt van {from} tot {to} in octet {octet}",
+"Alle volgende octetten zijn 255 in het laatste adres",
+"Broadcastadres: {bcast}"
+]
+},
+"last_host": {
+"title": "Laatste bruikbare host",
+"prompt": "Wat is het laatste bruikbare hostadres in het netwerk van {addr}/{p}?",
+"hint": "Het komt vlak voor het broadcastadres.",
+"steps": [
+"Het netwerk is {net}/{p}",
+"Het broadcastadres is {bcast}",
+"Eén minder: {last}"
+]
+},
+"host_count": {
+"title": "Hoeveel hosts?",
+"prompt": "Hoeveel bruikbare hosts heeft een /{p}-netwerk?",
+"hint": "Tel de hostbits, neem die macht van twee en trek er twee af.",
+"steps": [
+"Hostbits: 32 − {p} = {hostbits}",
+"2 tot de macht {hostbits} is {size} adressen",
+"Min netwerk en broadcast: {usable}"
+]
+},
+"same_network": {
+"title": "Zelfde netwerk?",
+"prompt": "Een apparaat heeft {addr}/{p}. Bereikt het {b} rechtstreeks, zonder gateway?",
+"hint": "Bepaal van beide het netwerkadres en vergelijk.",
+"steps": [
+"{addr}/{p} zit in {net}/{p}",
+"{b}/{p} zit in {netb}/{p}"
+],
+"yes": "De netwerken zijn gelijk: het apparaat vraagt met ARP naar het doel en levert rechtstreeks af.",
+"no": "De netwerken verschillen: het pakket gaat naar de standaardgateway."
+},
+"prefix_for_hosts": {
+"title": "Kleinste netwerk dat past",
+"prompt": "Wat is de langste prefix met nog plaats voor {hosts} hosts?",
+"hint": "Tel twee op voor netwerk en broadcast en zoek de volgende macht van twee.",
+"steps": [
+"{hosts} hosts + netwerk + broadcast = {need} adressen",
+"De volgende macht van twee is {power}, dat kost {bits} hostbits",
+"32 − {bits} = /{q}"
+]
+},
+"subnet_count": {
+"title": "Hoeveel subnetten?",
+"prompt": "{parent} wordt verdeeld in /{p}-netwerken. Hoeveel zijn dat er?",
+"hint": "Tel hoeveel bits van host naar netwerk zijn gegaan.",
+"steps": [
+"Geleende bits: {p} − {pp} = {borrow}",
+"Elk geleend bit verdubbelt het aantal: 2 tot de macht {borrow}"
+]
+},
+"scope": {
+"title": "Wat voor adres?",
+"prompt": "Wat voor adres is {a}?",
+"hint": "Kijk naar het eerste octet en dan naar het tweede. 172.16–172.31 en 100.64–100.127 worden snel vergeten.",
+"scope_block": "{a} zit in {block} ({rfc})",
+"scope_public": "{a} zit in geen enkel speciaal blok en is dus een gewoon openbaar adres",
+"steps": []
+},
+"summarize": {
+"title": "Routes samenvatten",
+"prompt": "Schrijf deze netwerken als één blok: {list}",
+"hint": "Hoeveel netwerken zijn het? De prefix verliest zoveel bits als nodig zijn om ze te onderscheiden.",
+"steps": [
+"{count} buurnetwerken hebben {k} bits nodig om ze te onderscheiden",
+"/{child} − {k} = /{q}",
+"Het eerste netwerk ligt op een /{q}-grens, dus het blok is {sum}"
+]
+},
+"v6_shorten": {
+"title": "Een adres inkorten",
+"prompt": "Schrijf `{full}` zo kort als de regels toelaten.",
+"hint": "Laat eerst de nullen vooraan in elke groep weg. Vervang dan de langste reeks nulgroepen één keer door ::.",
+"steps": [
+"Zonder nullen vooraan: `{bare}`",
+"De langste reeks nulgroepen wordt :: (de eerste als er twee even lang zijn)",
+"Resultaat: `{addr}`"
+]
+},
+"v6_expand": {
+"title": "Voluit schrijven",
+"prompt": "Schrijf `{addr}` voluit: 8 groepen van 4 cijfers.",
+"hint": "Tel de groepen die je ziet. :: staat voor de ontbrekende.",
+"steps": [
+"Vul de plek van :: met 0000 tot er 8 groepen zijn",
+"Vul elke groep links aan met nullen tot 4 cijfers",
+"Resultaat: `{full}`"
+]
+},
+"v6_valid": {
+"title": "Is het geldig?",
+"prompt": "Is `{shown}` een geldig IPv6-adres?",
+"hint": "Controleer drie dingen: 8 groepen of één ::, hoogstens 4 cijfers per groep, alleen 0–9 en a–f.",
+"ok": "In totaal 8 groepen, geen langer dan 4 cijfers, alleen hexadecimale cijfers. Hoofdletters mogen, kleine letters worden aangeraden.",
+"steps": []
+},
+"v6_type": {
+"title": "Wat voor adres?",
+"prompt": "Wat voor adres is `{a}`?",
+"hint": "Kijk naar de eerste groep: 2 of 3, fe80, fc of fd, ff.",
+"block": "`{a}` zit in {block} ({rfc})",
+"steps": []
+},
+"v6_network": {
+"title": "Netwerk van een adres",
+"prompt": "In welk netwerk zit `{addr}`/{p}? Schrijf het eerste adres ervan.",
+"hint": "/{p} omvat {d} hele hexadecimale cijfers. Houd die en zet de rest op nul.",
+"steps": [
+"Voluit: `{full}`. De eerste {d} cijfers blijven",
+"Alles daarna wordt 0: `{net}`"
+],
+"inside": "De grens valt binnen het volgende cijfer, {digit} = `{dbits}`. Houd {rest} van de bits: `{kbits}` = {kept}"
+},
+"v6_subnets": {
+"title": "Hoeveel /64-netwerken?",
+"prompt": "Hoeveel /64-netwerken passen in `{block}`?",
+"hint": "Tel de bits tussen /{p} en /64.",
+"steps": [
+"64 − {p} = {k} bits voor het subnetnummer",
+"2 tot de macht {k} netwerken"
+]
+},
+"v6_eui64": {
+"title": "Adres uit een hardwareadres",
+"prompt": "Een kaart heeft het hardwareadres `{mac}`. Welk adres krijgt die in `{net}` met EUI-64?",
+"hint": "Zet ff:fe in het midden en keer dan het 7e bit van de eerste byte om.",
+"steps": [
+"ff:fe in het midden: `{mid}`",
+"De eerste byte {first} wordt {flip}",
+"Samen met de prefix: `{ans}`"
+]
+},
+"v6_solicited": {
+"title": "Solicited-node-groep",
+"prompt": "In welke multicastgroep wacht een apparaat met adres `{addr}` op vragen van buren?",
+"hint": "ff02::1:ff en de laatste 6 hexadecimale cijfers van het adres.",
+"steps": [
+"De laatste 6 cijfers zijn `{last}`",
+"Achter ff02::1:ff gezet: `{ans}`"
+]
+}
+}
+}

@@ -1,0 +1,303 @@
+{
+"cli": {
+"address": "Adres",
+"mask": "Maska",
+"network": "Sieć",
+"prefix": "Prefiks",
+"wildcard": "Wildcard",
+"first": "Pierwszy host",
+"last": "Ostatni host",
+"broadcast": "Rozgłoszeniowy",
+"size": "Liczba adresów",
+"usable": "Dostępne hosty",
+"role": "Ten adres to",
+"scope": "Rodzaj",
+"ptr": "Odwrotny DNS",
+"free": "wolne",
+"right": "Dobrze: {a}",
+"wrong": "Odpowiedź to {a}",
+"full": "Pełny zapis",
+"first_address": "Pierwszy adres",
+"last_address": "Ostatni adres",
+"nets64": "Sieci /64 w środku",
+"solicited": "Nasłuchuje na",
+"mac": "Adres sprzętowy",
+"inner_v4": "IPv4 w środku",
+"same": "Tak, ta sama sieć",
+"different": "Nie, różne sieci"
+},
+"scopes": {
+"public": "Publiczny",
+"private": "Prywatny",
+"loopback": "Loopback",
+"link-local": "Link-local",
+"cgnat": "NAT operatora (współdzielony)",
+"documentation": "Dokumentacja",
+"multicast": "Multicast",
+"reserved": "Zarezerwowany",
+"this-network": "„Ta sieć”",
+"limited-broadcast": "Ograniczone rozgłaszanie",
+"benchmark": "Testy wydajności",
+"ietf": "Protokoły IETF",
+"relay6to4": "Dawny przekaźnik 6to4",
+"unspecified": "Nieokreślony",
+"loopback6": "Loopback",
+"mapped": "Odwzorowany IPv4",
+"nat64": "NAT64",
+"discard": "Do odrzucenia",
+"teredo": "Tunel Teredo",
+"documentation6": "Dokumentacja",
+"ietf6": "Protokoły IETF",
+"6to4": "Tunel 6to4",
+"link-local6": "Link-local",
+"site-local": "Site-local (wycofany)",
+"multicast6": "Multicast",
+"ula": "Unikatowy lokalny (ULA)",
+"gua": "Globalny",
+"reserved6": "Nieprzydzielony"
+},
+"roles": {
+"network": "Adres sieci",
+"broadcast": "Adres rozgłoszeniowy",
+"host": "Adres hosta",
+"p2p": "Koniec łącza punkt-punkt",
+"single": "Pojedynczy adres",
+"group": "Adres grupy",
+"router-anycast": "Nazwa sieci, dociera też do jej routerów",
+"interface": "Adres interfejsu"
+},
+"choices": {
+"yes": "Tak, ta sama sieć",
+"no": "Nie, różne sieci",
+"valid": "Poprawny",
+"invalid": "Niepoprawny"
+},
+"errors": {
+"empty": "Wpisz adres, na przykład 192.168.10.77/26.",
+"octet_count": "Adres IPv4 ma 4 liczby rozdzielone kropkami; tutaj jest ich {x}.",
+"octet_chars": "„{x}” to nie liczba. Każda część musi być liczbą od 0 do 255.",
+"octet_range": "{x} nie mieści się w 8 bitach. Największy oktet to 255.",
+"leading_zero": "Zapisz {x} bez zera na początku. Niektóre programy czytają to ósemkowo i trafiają pod inny adres.",
+"prefix_range": "„{x}” to nie długość prefiksu. Użyj liczby od 0 do 32.",
+"mask_gap": "{x} to niepoprawna maska: bity 1 muszą stać na początku, bez przerw.",
+"split_range": "Nie można podzielić na {x}. Nowy prefiks musi być co najmniej tak długi jak obecny i najwyżej /32.",
+"needs_empty": "Dodaj co najmniej jedną sieć z co najmniej jednym hostem.",
+"vlsm_full": "Brak miejsca na „{x}”. Wybierz większy blok albo mniej hostów.",
+"unknown_op": "Nieznana operacja: {x}",
+"unknown_quiz": "Nieznany rodzaj pytania: {x}",
+"mixed_family": "{x} należy do innej wersji IP. Używaj wszędzie IPv4 albo IPv6.",
+"v6_zone": "Pomiń część po znaku procentu. W {x} oznacza ona kartę sieciową jednego komputera i nie należy do adresu.",
+"v6_double": "„{x}” używa :: więcej niż raz. Wtedy nie wiadomo, ile zer przypada na każde.",
+"v6_colon": "„{x}” ma na brzegu o jeden dwukropek za dużo lub za mało. Pojedynczy dwukropek musi mieć grupę po obu stronach.",
+"v6_digit": "„{x}” to nie grupa szesnastkowa. Dozwolone są tylko 0–9 i a–f.",
+"v6_long": "„{x}” jest za długie. Grupa ma najwyżej 4 cyfry szesnastkowe.",
+"v6_many": ":: musi zastępować co najmniej jedną grupę, a z 8 grup zapisano już {x}.",
+"v6_count": "Adres IPv6 ma 8 grup; tutaj jest ich {x} i brak ::, które wypełni resztę.",
+"prefix6_range": "„{x}” to nie długość prefiksu IPv6. Użyj liczby od 0 do 128.",
+"vlsm6": "Rozmiar sieci IPv6 nie zależy od liczby hostów: każda sieć dostaje /64.",
+"mac": "„{x}” to nie adres sprzętowy. Wpisz 12 cyfr szesnastkowych, na przykład 00:1a:2b:3c:4d:5e.",
+"eui64_prefix": "EUI-64 wypełnia 64 bity, więc sieć musi być /64, a nie {x}."
+},
+"quiz": {
+"to_binary": {
+"title": "Dziesiętnie na dwójkowo",
+"prompt": "Zapisz {n} na 8 bitach.",
+"hint": "Odejmuj zawsze największą mieszczącą się wagę: 128, 64, 32, 16, 8, 4, 2, 1.",
+"steps": [
+"{n} = {sum}",
+"Wpisz 1 pod każdą użytą wagą i 0 pod pozostałymi: `{bits}`"
+]
+},
+"from_binary": {
+"title": "Dwójkowo na dziesiętnie",
+"prompt": "Jaka to liczba: `{bits}`?",
+"hint": "Dodaj wagi, pod którymi stoi 1.",
+"steps": [
+"Wagi z jedynką: {sum}",
+"Ich suma to {n}"
+]
+},
+"prefix_to_mask": {
+"title": "Prefiks na maskę",
+"prompt": "Zapisz /{p} jako maskę z kropkami.",
+"hint": "Wpisz 255 za każdą pełną ósemkę, a potem oblicz pozostały oktet.",
+"steps": [
+"/{p}: pełne oktety {full}, dodatkowe bity 1: {rest}",
+"Oktet z granicą to {maskoctet}",
+"Maska: {mask}"
+]
+},
+"mask_to_prefix": {
+"title": "Maska na prefiks",
+"prompt": "Jaka długość prefiksu odpowiada {mask}?",
+"hint": "Policz bity 1. Każde 255 to 8.",
+"steps": [
+"Oktety równe 255: {full}, czyli {full} × 8 bitów",
+"Bity z następnego oktetu: {rest}",
+"Razem: /{p}"
+]
+},
+"network": {
+"title": "Adres sieci",
+"prompt": "Jaki jest adres sieci dla {addr}/{p}?",
+"hint": "Rozmiar bloku w oktecie {octet} to {step}. Znajdź wielokrotność równą wartości lub tuż poniżej.",
+"steps": [
+"Granica wypada w oktecie {octet}, gdzie maska ma {maskoctet}",
+"Rozmiar bloku: 256 − {maskoctet} = {step}",
+"{value} leży między {from} a {to}, więc blok zaczyna się od {from}",
+"Adres sieci: {net}"
+]
+},
+"broadcast": {
+"title": "Adres rozgłoszeniowy",
+"prompt": "Jaki jest adres rozgłoszeniowy dla {addr}/{p}?",
+"hint": "Znajdź początek następnego bloku i cofnij się o jeden.",
+"steps": [
+"Rozmiar bloku w oktecie {octet}: 256 − {maskoctet} = {step}",
+"Ten blok obejmuje od {from} do {to} w oktecie {octet}",
+"W ostatnim adresie wszystkie dalsze oktety to 255",
+"Adres rozgłoszeniowy: {bcast}"
+]
+},
+"last_host": {
+"title": "Ostatni dostępny host",
+"prompt": "Jaki jest ostatni dostępny adres hosta w sieci {addr}/{p}?",
+"hint": "Stoi tuż przed adresem rozgłoszeniowym.",
+"steps": [
+"Sieć to {net}/{p}",
+"Jej adres rozgłoszeniowy to {bcast}",
+"O jeden mniej: {last}"
+]
+},
+"host_count": {
+"title": "Ile hostów?",
+"prompt": "Ile dostępnych hostów ma sieć /{p}?",
+"hint": "Policz bity hosta, weź tę potęgę dwójki i odejmij dwa.",
+"steps": [
+"Bity hosta: 32 − {p} = {hostbits}",
+"2 do potęgi {hostbits} to {size} adresów",
+"Bez sieci i rozgłoszeniowego: {usable}"
+]
+},
+"same_network": {
+"title": "Ta sama sieć?",
+"prompt": "Urządzenie ma {addr}/{p}. Czy dosięgnie {b} bezpośrednio, bez bramy?",
+"hint": "Wyznacz adres sieci obu i porównaj.",
+"steps": [
+"{addr}/{p} jest w {net}/{p}",
+"{b}/{p} jest w {netb}/{p}"
+],
+"yes": "Sieci są takie same: urządzenie pyta o cel przez ARP i dostarcza bezpośrednio.",
+"no": "Sieci są różne: pakiet trafia do bramy domyślnej."
+},
+"prefix_for_hosts": {
+"title": "Najmniejsza wystarczająca sieć",
+"prompt": "Jaki najdłuższy prefiks pomieści jeszcze hosty w liczbie {hosts}?",
+"hint": "Dodaj dwa na sieć i rozgłaszanie, potem znajdź następną potęgę dwójki.",
+"steps": [
+"{hosts} + sieć + rozgłoszeniowy = {need} adresów",
+"Następna potęga dwójki to {power}; potrzebne bity hosta: {bits}",
+"32 − {bits} = /{q}"
+]
+},
+"subnet_count": {
+"title": "Ile podsieci?",
+"prompt": "{parent} dzielimy na sieci /{p}. Ile ich będzie?",
+"hint": "Policz, ile bitów przeszło z hosta do sieci.",
+"steps": [
+"Pożyczone bity: {p} − {pp} = {borrow}",
+"Każdy pożyczony bit podwaja liczbę: 2 do potęgi {borrow}"
+]
+},
+"scope": {
+"title": "Jaki to adres?",
+"prompt": "Jakiego rodzaju adresem jest {a}?",
+"hint": "Spójrz na pierwszy oktet, potem na drugi. Łatwo przeoczyć 172.16–172.31 i 100.64–100.127.",
+"scope_block": "{a} leży w {block} ({rfc})",
+"scope_public": "{a} nie leży w żadnym specjalnym bloku, więc to zwykły adres publiczny",
+"steps": []
+},
+"summarize": {
+"title": "Podsumuj trasy",
+"prompt": "Zapisz te sieci jako jeden blok: {list}",
+"hint": "Ile jest sieci? Prefiks traci tyle bitów, ile trzeba, by je rozróżnić.",
+"steps": [
+"Sąsiednie sieci: {count}. Do ich rozróżnienia potrzeba bitów: {k}",
+"/{child} − {k} = /{q}",
+"Pierwsza sieć leży na granicy /{q}, więc blok to {sum}"
+]
+},
+"v6_shorten": {
+"title": "Skróć adres",
+"prompt": "Zapisz `{full}` tak krótko, jak pozwalają zasady.",
+"hint": "Najpierw usuń zera na początku każdej grupy. Potem raz zastąp najdłuższy ciąg grup zerowych przez ::.",
+"steps": [
+"Bez zer na początku: `{bare}`",
+"Najdłuższy ciąg grup zerowych zmienia się w :: (pierwszy, gdy dwa są równe)",
+"Wynik: `{addr}`"
+]
+},
+"v6_expand": {
+"title": "Zapisz w pełni",
+"prompt": "Zapisz `{addr}` w pełni: 8 grup po 4 cyfry.",
+"hint": "Policz widoczne grupy. :: zastępuje brakujące.",
+"steps": [
+"W miejsce :: wstaw 0000, aż będzie 8 grup",
+"Uzupełnij każdą grupę zerami z lewej do 4 cyfr",
+"Wynik: `{full}`"
+]
+},
+"v6_valid": {
+"title": "Czy poprawny?",
+"prompt": "Czy `{shown}` to poprawny adres IPv6?",
+"hint": "Sprawdź trzy rzeczy: 8 grup albo jedno ::, najwyżej 4 cyfry w grupie, tylko 0–9 i a–f.",
+"ok": "Razem 8 grup, żadna dłuższa niż 4 cyfry, same cyfry szesnastkowe. Wielkie litery są dozwolone, ale zaleca się małe.",
+"steps": []
+},
+"v6_type": {
+"title": "Jaki to adres?",
+"prompt": "Jakiego rodzaju adresem jest `{a}`?",
+"hint": "Spójrz na pierwszą grupę: 2 lub 3, fe80, fc lub fd, ff.",
+"block": "`{a}` leży w {block} ({rfc})",
+"steps": []
+},
+"v6_network": {
+"title": "Sieć adresu",
+"prompt": "W jakiej sieci jest `{addr}`/{p}? Podaj jej pierwszy adres.",
+"hint": "Całe cyfry szesnastkowe objęte przez /{p}: {d}. Zostaw je, a resztę wyzeruj.",
+"steps": [
+"Pełny zapis: `{full}`. Cyfry, które zostają: {d}",
+"Wszystko dalej zmienia się w 0: `{net}`"
+],
+"inside": "Granica wypada wewnątrz następnej cyfry, {digit} = `{dbits}`. Bity, które zostają: {rest}: `{kbits}` = {kept}"
+},
+"v6_subnets": {
+"title": "Ile sieci /64?",
+"prompt": "Ile sieci /64 mieści się w `{block}`?",
+"hint": "Policz bity między /{p} a /64.",
+"steps": [
+"64 − {p} = {k}: tyle bitów na numer podsieci",
+"2 do potęgi {k} sieci"
+]
+},
+"v6_eui64": {
+"title": "Adres z adresu sprzętowego",
+"prompt": "Karta ma adres sprzętowy `{mac}`. Jaki adres dostanie w `{net}` metodą EUI-64?",
+"hint": "Wstaw ff:fe w środek, potem odwróć 7. bit pierwszego bajtu.",
+"steps": [
+"ff:fe w środku: `{mid}`",
+"Pierwszy bajt {first} zmienia się w {flip}",
+"Razem z prefiksem: `{ans}`"
+]
+},
+"v6_solicited": {
+"title": "Grupa solicited-node",
+"prompt": "W jakiej grupie multicast urządzenie z adresem `{addr}` czeka na pytania sąsiadów?",
+"hint": "ff02::1:ff i ostatnie 6 cyfr szesnastkowych adresu.",
+"steps": [
+"Ostatnie 6 cyfr to `{last}`",
+"Po ff02::1:ff: `{ans}`"
+]
+}
+}
+}

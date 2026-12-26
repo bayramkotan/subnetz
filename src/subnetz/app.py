@@ -5,7 +5,7 @@ import sys
 import urllib.request
 from importlib import resources
 
-from PySide6.QtCore import QSettings, QSize, QStandardPaths, Qt, QThread, QTimer, Signal
+from PySide6.QtCore import QLocale, QSettings, QSize, QStandardPaths, Qt, QThread, QTimer, Signal
 from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence, QPixmap
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog, QFileDialog, QFormLayout, QFrame, QGridLayout,
                                QCheckBox, QHBoxLayout, QLineEdit, QMainWindow, QMessageBox, QPushButton, QStackedWidget, QVBoxLayout,
@@ -13,15 +13,20 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog, Q
 
 from subnetz import __version__, strings, theme
 from subnetz.board import Board, Meter, icon
-from subnetz.cli import system_language
 from subnetz.engine import EngineError, ask, number_of
 from subnetz.pages import Concepts, Divide, Lessons, Practice, Workbench, copy
-from subnetz.strings import tr
+from subnetz.strings import LANGUAGES, bare, ltr, rtl, tr
 from subnetz.widgets import LinkLabel, Popover, button, label, segments
 
 REPO = "https://github.com/bayramkotan/subnetz"
 PAGES = [("bench", Workbench), ("lessons", Lessons), ("divide", Divide), ("practice", Practice), ("concepts", Concepts)]
 SIZES = [.85, .92, 1.0, 1.1, 1.22, 1.35]
+
+
+def desktop_language():
+    """The first language of the desktop that subnetz speaks."""
+    names = [name.replace("_", "-").split("-")[0].lower() for name in QLocale.system().uiLanguages()]
+    return next((name for name in names if name in LANGUAGES), "en")
 
 
 class Check(QThread):
@@ -39,8 +44,8 @@ class Window(QMainWindow):
     def __init__(self, store):
         super().__init__()
         self.store = store
-        self.lang = store.value("lang") or system_language()
-        self.theme = store.value("theme", "cat6")
+        self.lang = store.value("lang") if store.value("lang") in LANGUAGES else desktop_language()
+        self.theme = store.value("theme", theme.DEFAULT)
         self.size_ = float(store.value("scale", 1.0))
         self.deep = store.value("deep", "true") in (True, "true")
         self.motion = store.value("motion", "true") in (True, "true")
@@ -57,6 +62,7 @@ class Window(QMainWindow):
         """Draw everything again; used at start and after a change of language, theme or text size."""
         strings.LANG = self.lang
         theme.use(self.theme, self.size_, self.motion)
+        QApplication.instance().setLayoutDirection(Qt.RightToLeft if rtl() else Qt.LeftToRight)
         QApplication.instance().setStyleSheet(theme.sheet())
         QApplication.instance().setFont(theme.font(15))
         self.concepts = ask("concepts", self.lang)
@@ -84,10 +90,11 @@ class Window(QMainWindow):
         bar.setSpacing(18)
         self.entry = QLineEdit()
         self.entry.setObjectName("address")
+        self.entry.setLayoutDirection(Qt.LeftToRight)
         self.entry.setAccessibleName(tr("address_name"))
         self.entry.textEdited.connect(self.typed)
         self.entry.editingFinished.connect(self.settle)
-        bar.addWidget(self.entry)
+        bar.addWidget(self.entry, 4)
         self.legend = [LinkLabel(self.concept, "prefix"), LinkLabel(self.concept, "host")]
         for lab, color in zip(self.legend, ("f_net", "f_host")):
             lab.setStyleSheet(f"color: {theme.current[color]}; font-weight: 700; font-size: {theme.px(16)}px;")
@@ -200,7 +207,7 @@ class Window(QMainWindow):
             group.addAction(add(sub, tr("t_" + name), lambda n=name: self.change(theme=n), check=name == self.theme))
         sub = m.addMenu(tr("language"))
         group = QActionGroup(sub)
-        for code, name in (("en", "English"), ("tr", "Türkçe")):
+        for code, name in LANGUAGES.items():
             group.addAction(add(sub, name, lambda c=code: self.change(lang=c), check=code == self.lang))
         m.addSeparator()
         add(m, tr("deep"), lambda: self.set_deep(not self.deep), "Ctrl+D", self.deep)
@@ -228,18 +235,20 @@ class Window(QMainWindow):
 
     # ---------------------------------------------------------------- the current address
     def show_net(self, net, rows=None, focus=None):
+        net = bare(net)
         six = ":" in net
         extra = {"prefix": self.board.prefix} if six == (self.board.family == 6) else {}
         try:
             info = ask("inspect", self.lang, net=net, **extra)
         except EngineError as e:
-            self.error.setText(str(e))
+            self.error.setText(ltr(str(e)))
             return False
         self.error.setText("")
         self.info = info
         family, prefix = info["family"], info["prefix"]
         self.board.show_net(number_of(info["value"]), prefix, family, rows, focus, info.get("hidden", ()))
-        self.entry.setFixedWidth(theme.px(290 if family == 4 else 470))
+        self.entry.setMinimumWidth(theme.px(290 if family == 4 else 340))
+        self.entry.setMaximumWidth(theme.px(290 if family == 4 else 470))
         rest = "host_bits" if family == 4 else "iid_bits64" if prefix == 64 else "iid_bits"
         for lab, key, n in zip(self.legend, ("net_bits", rest), (prefix, self.board.bits - prefix)):
             lab.setText(tr(key, n=n))
@@ -356,7 +365,7 @@ class Window(QMainWindow):
         form.setHorizontalSpacing(24)
         form.setVerticalSpacing(14)
         lang = QComboBox()
-        for code, name in (("en", "English"), ("tr", "Türkçe")):
+        for code, name in LANGUAGES.items():
             lang.addItem(name, code)
         lang.setCurrentIndex(lang.findData(self.lang))
         look = QComboBox()
@@ -422,7 +431,7 @@ class Window(QMainWindow):
         grid.setVerticalSpacing(8)
         for r, line in enumerate(tr("keys").split("\n")):
             keys, text = line.split("\t")
-            grid.addWidget(label(keys, "mono"), r, 0)
+            grid.addWidget(label(keys, "" if rtl() else "mono"), r, 0)
             grid.addWidget(label(text), r, 1)
         box.addLayout(grid)
         box.addWidget(button(tr("close"), d.accept, "main"), 0, Qt.AlignRight)

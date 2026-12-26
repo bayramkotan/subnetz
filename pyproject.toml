@@ -4,7 +4,7 @@ build-backend = "maturin"
 
 [project]
 name = "subnetz"
-version = "0.0.2"
+version = "0.0.3"
 description = "Learn IPv4 and IPv6 addressing by moving the bits yourself: desktop app and command line"
 readme = "README.md"
 license = "MIT"

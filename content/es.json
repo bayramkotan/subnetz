@@ -1,0 +1,303 @@
+{
+"cli": {
+"address": "Dirección",
+"mask": "Máscara",
+"network": "Red",
+"prefix": "Prefijo",
+"wildcard": "Wildcard",
+"first": "Primer host",
+"last": "Último host",
+"broadcast": "Difusión",
+"size": "Direcciones",
+"usable": "Hosts utilizables",
+"role": "Esta dirección es",
+"scope": "Tipo",
+"ptr": "DNS inverso",
+"free": "libre",
+"right": "Correcto: {a}",
+"wrong": "La respuesta es {a}",
+"full": "Completa",
+"first_address": "Primera dirección",
+"last_address": "Última dirección",
+"nets64": "Redes /64 que contiene",
+"solicited": "Escucha en",
+"mac": "Dirección física",
+"inner_v4": "IPv4 que contiene",
+"same": "Sí, la misma red",
+"different": "No, redes distintas"
+},
+"scopes": {
+"public": "Pública",
+"private": "Privada",
+"loopback": "Loopback",
+"link-local": "Link-local",
+"cgnat": "NAT del operador (compartida)",
+"documentation": "Documentación",
+"multicast": "Multicast",
+"reserved": "Reservada",
+"this-network": "«Esta red»",
+"limited-broadcast": "Difusión limitada",
+"benchmark": "Pruebas de rendimiento",
+"ietf": "Protocolos del IETF",
+"relay6to4": "Antiguo relé 6to4",
+"unspecified": "Sin especificar",
+"loopback6": "Loopback",
+"mapped": "IPv4 asignada",
+"nat64": "NAT64",
+"discard": "Para descartar",
+"teredo": "Túnel Teredo",
+"documentation6": "Documentación",
+"ietf6": "Protocolos del IETF",
+"6to4": "Túnel 6to4",
+"link-local6": "Link-local",
+"site-local": "Site-local (retirada)",
+"multicast6": "Multicast",
+"ula": "Local única (ULA)",
+"gua": "Global",
+"reserved6": "Sin asignar"
+},
+"roles": {
+"network": "Dirección de red",
+"broadcast": "Dirección de difusión",
+"host": "Dirección de host",
+"p2p": "Extremo de un enlace punto a punto",
+"single": "Una sola dirección",
+"group": "Dirección de un grupo",
+"router-anycast": "Nombre de la red; también llega a sus routers",
+"interface": "Dirección de una interfaz"
+},
+"choices": {
+"yes": "Sí, la misma red",
+"no": "No, redes distintas",
+"valid": "Válida",
+"invalid": "No válida"
+},
+"errors": {
+"empty": "Escribe una dirección, por ejemplo 192.168.10.77/26.",
+"octet_count": "Una dirección IPv4 tiene 4 números separados por puntos; esta tiene {x}.",
+"octet_chars": "«{x}» no es un número. Cada parte debe ser un número de 0 a 255.",
+"octet_range": "{x} no cabe en 8 bits. El octeto mayor es 255.",
+"leading_zero": "Escribe {x} sin el cero inicial. Algunos programas lo leen como octal y llegan a otra dirección.",
+"prefix_range": "«{x}» no es una longitud de prefijo. Usa un número de 0 a 32.",
+"mask_gap": "{x} no es una máscara válida: los bits 1 deben ir al principio, sin huecos.",
+"split_range": "No se puede dividir en {x}. El prefijo nuevo debe ser al menos tan largo como el actual y como mucho /32.",
+"needs_empty": "Añade al menos una red con uno o más hosts.",
+"vlsm_full": "No queda sitio para «{x}». Usa un bloque mayor o menos hosts.",
+"unknown_op": "Operación desconocida: {x}",
+"unknown_quiz": "Tipo de pregunta desconocido: {x}",
+"mixed_family": "{x} es de la otra versión de IP. Usa IPv4 o IPv6 en todo, no ambas.",
+"v6_zone": "Quita lo que sigue al signo de porcentaje. En {x} indica una tarjeta de red de un equipo y no forma parte de la dirección.",
+"v6_double": "«{x}» usa :: más de una vez. Así no se sabe cuántos ceros tocan a cada uno.",
+"v6_colon": "A «{x}» le sobran o faltan dos puntos en el borde. Unos dos puntos sueltos deben tener un grupo a cada lado.",
+"v6_digit": "«{x}» no es un grupo hexadecimal. Solo se admiten 0–9 y a–f.",
+"v6_long": "«{x}» es demasiado largo. Un grupo tiene como mucho 4 cifras hexadecimales.",
+"v6_many": ":: debe sustituir al menos un grupo, pero ya hay {x} grupos escritos de 8.",
+"v6_count": "Una dirección IPv6 tiene 8 grupos; esta tiene {x} y ningún :: que complete el resto.",
+"prefix6_range": "«{x}» no es una longitud de prefijo IPv6. Usa un número de 0 a 128.",
+"vlsm6": "Las redes IPv6 no se dimensionan por el número de hosts: cada red recibe un /64.",
+"mac": "«{x}» no es una dirección física. Escribe 12 cifras hexadecimales, por ejemplo 00:1a:2b:3c:4d:5e.",
+"eui64_prefix": "EUI-64 ocupa 64 bits, así que la red debe ser /64, no {x}."
+},
+"quiz": {
+"to_binary": {
+"title": "De decimal a binario",
+"prompt": "Escribe {n} con 8 bits.",
+"hint": "Resta cada vez el mayor peso que quepa: 128, 64, 32, 16, 8, 4, 2, 1.",
+"steps": [
+"{n} = {sum}",
+"Pon un 1 bajo cada peso usado y un 0 bajo los demás: `{bits}`"
+]
+},
+"from_binary": {
+"title": "De binario a decimal",
+"prompt": "¿Qué número es `{bits}`?",
+"hint": "Suma los pesos que tienen un 1.",
+"steps": [
+"Los pesos con 1 son {sum}",
+"Su suma es {n}"
+]
+},
+"prefix_to_mask": {
+"title": "De prefijo a máscara",
+"prompt": "Escribe /{p} como máscara con puntos.",
+"hint": "Pon 255 por cada grupo completo de 8 y calcula después el octeto restante.",
+"steps": [
+"/{p} significa {full} octetos completos y {rest} bits 1 más",
+"El octeto donde cae el límite es {maskoctet}",
+"Máscara: {mask}"
+]
+},
+"mask_to_prefix": {
+"title": "De máscara a prefijo",
+"prompt": "¿Qué longitud de prefijo es {mask}?",
+"hint": "Cuenta los bits 1. Un 255 cuenta 8.",
+"steps": [
+"{full} octetos son 255: {full} × 8 bits",
+"El octeto siguiente añade {rest} bits",
+"Total: /{p}"
+]
+},
+"network": {
+"title": "Dirección de red",
+"prompt": "¿Cuál es la dirección de red de {addr}/{p}?",
+"hint": "El tamaño de bloque en el octeto {octet} es {step}. Busca el múltiplo igual o inmediatamente inferior al valor.",
+"steps": [
+"El límite cae en el octeto {octet}, donde la máscara es {maskoctet}",
+"Tamaño de bloque: 256 − {maskoctet} = {step}",
+"{value} está entre {from} y {to}, así que el bloque empieza en {from}",
+"Dirección de red: {net}"
+]
+},
+"broadcast": {
+"title": "Dirección de difusión",
+"prompt": "¿Cuál es la dirección de difusión de {addr}/{p}?",
+"hint": "Busca dónde empieza el bloque siguiente y retrocede uno.",
+"steps": [
+"Tamaño de bloque en el octeto {octet}: 256 − {maskoctet} = {step}",
+"Este bloque va de {from} a {to} en el octeto {octet}",
+"En la última dirección, todos los octetos siguientes son 255",
+"Dirección de difusión: {bcast}"
+]
+},
+"last_host": {
+"title": "Último host utilizable",
+"prompt": "¿Cuál es la última dirección de host utilizable en la red de {addr}/{p}?",
+"hint": "Va justo antes de la dirección de difusión.",
+"steps": [
+"La red es {net}/{p}",
+"Su dirección de difusión es {bcast}",
+"Una menos: {last}"
+]
+},
+"host_count": {
+"title": "¿Cuántos hosts?",
+"prompt": "¿Cuántos hosts utilizables tiene una red /{p}?",
+"hint": "Cuenta los bits de host, toma esa potencia de dos y resta dos.",
+"steps": [
+"Bits de host: 32 − {p} = {hostbits}",
+"2 elevado a {hostbits} son {size} direcciones",
+"Menos red y difusión: {usable}"
+]
+},
+"same_network": {
+"title": "¿La misma red?",
+"prompt": "Un dispositivo tiene {addr}/{p}. ¿Llega a {b} directamente, sin puerta de enlace?",
+"hint": "Halla la dirección de red de cada uno y compáralas.",
+"steps": [
+"{addr}/{p} está en {net}/{p}",
+"{b}/{p} está en {netb}/{p}"
+],
+"yes": "Las redes coinciden: el dispositivo busca el destino con ARP y entrega directamente.",
+"no": "Las redes son distintas: el paquete va a la puerta de enlace predeterminada."
+},
+"prefix_for_hosts": {
+"title": "La red más pequeña que basta",
+"prompt": "¿Cuál es el prefijo más largo en el que caben {hosts} hosts?",
+"hint": "Suma dos por la red y la difusión y busca la siguiente potencia de dos.",
+"steps": [
+"{hosts} hosts + red + difusión = {need} direcciones",
+"La siguiente potencia de dos es {power}, que ocupa {bits} bits de host",
+"32 − {bits} = /{q}"
+]
+},
+"subnet_count": {
+"title": "¿Cuántas subredes?",
+"prompt": "{parent} se divide en redes /{p}. ¿Cuántas salen?",
+"hint": "Cuenta cuántos bits pasaron de host a red.",
+"steps": [
+"Bits prestados: {p} − {pp} = {borrow}",
+"Cada bit prestado duplica el número: 2 elevado a {borrow}"
+]
+},
+"scope": {
+"title": "¿Qué tipo de dirección?",
+"prompt": "¿Qué tipo de dirección es {a}?",
+"hint": "Mira el primer octeto y luego el segundo. Es fácil olvidar 172.16–172.31 y 100.64–100.127.",
+"scope_block": "{a} está en {block} ({rfc})",
+"scope_public": "{a} no está en ningún bloque especial, así que es una dirección pública normal",
+"steps": []
+},
+"summarize": {
+"title": "Resumir rutas",
+"prompt": "Escribe estas redes como un solo bloque: {list}",
+"hint": "¿Cuántas redes hay? El prefijo pierde tantos bits como hacen falta para distinguirlas.",
+"steps": [
+"{count} redes vecinas necesitan {k} bits para distinguirse",
+"/{child} − {k} = /{q}",
+"La primera red está en un límite /{q}, así que el bloque es {sum}"
+]
+},
+"v6_shorten": {
+"title": "Acortar una dirección",
+"prompt": "Escribe `{full}` tan corta como permitan las reglas.",
+"hint": "Quita primero los ceros iniciales de cada grupo. Después sustituye una sola vez la serie más larga de grupos cero por ::.",
+"steps": [
+"Sin ceros iniciales: `{bare}`",
+"La serie más larga de grupos cero pasa a :: (la primera si hay empate)",
+"Resultado: `{addr}`"
+]
+},
+"v6_expand": {
+"title": "Escribirla completa",
+"prompt": "Escribe `{addr}` completa: 8 grupos de 4 cifras.",
+"hint": "Cuenta los grupos que ves. :: representa los que faltan.",
+"steps": [
+"Rellena el lugar de :: con 0000 hasta tener 8 grupos",
+"Completa cada grupo a 4 cifras con ceros a la izquierda",
+"Resultado: `{full}`"
+]
+},
+"v6_valid": {
+"title": "¿Es válida?",
+"prompt": "¿Es `{shown}` una dirección IPv6 válida?",
+"hint": "Comprueba tres cosas: 8 grupos o un solo ::, como mucho 4 cifras por grupo, solo 0–9 y a–f.",
+"ok": "8 grupos en total, ninguno de más de 4 cifras, solo cifras hexadecimales. Se admiten mayúsculas, aunque se recomiendan minúsculas.",
+"steps": []
+},
+"v6_type": {
+"title": "¿Qué tipo de dirección?",
+"prompt": "¿Qué tipo de dirección es `{a}`?",
+"hint": "Mira el primer grupo: 2 o 3, fe80, fc o fd, ff.",
+"block": "`{a}` está en {block} ({rfc})",
+"steps": []
+},
+"v6_network": {
+"title": "Red de una dirección",
+"prompt": "¿En qué red está `{addr}`/{p}? Escribe su primera dirección.",
+"hint": "/{p} abarca {d} cifras hexadecimales enteras. Consérvalas y pon a cero el resto.",
+"steps": [
+"Completa: `{full}`. Las primeras {d} cifras quedan",
+"Todo lo que sigue pasa a 0: `{net}`"
+],
+"inside": "El límite cae dentro de la cifra siguiente, {digit} = `{dbits}`. Conserva {rest} de sus bits: `{kbits}` = {kept}"
+},
+"v6_subnets": {
+"title": "¿Cuántas redes /64?",
+"prompt": "¿Cuántas redes /64 caben en `{block}`?",
+"hint": "Cuenta los bits entre /{p} y /64.",
+"steps": [
+"64 − {p} = {k} bits para el número de subred",
+"2 elevado a {k} redes"
+]
+},
+"v6_eui64": {
+"title": "Dirección a partir de la física",
+"prompt": "Una tarjeta tiene la dirección física `{mac}`. ¿Qué dirección recibe en `{net}` con EUI-64?",
+"hint": "Pon ff:fe en el centro y luego invierte el 7.º bit del primer byte.",
+"steps": [
+"ff:fe en el centro: `{mid}`",
+"El primer byte {first} pasa a {flip}",
+"Unida al prefijo: `{ans}`"
+]
+},
+"v6_solicited": {
+"title": "Grupo de nodo solicitado",
+"prompt": "¿En qué grupo multicast espera preguntas de vecinos un dispositivo con la dirección `{addr}`?",
+"hint": "ff02::1:ff y las últimas 6 cifras hexadecimales de la dirección.",
+"steps": [
+"Las últimas 6 cifras son `{last}`",
+"Puestas tras ff02::1:ff: `{ans}`"
+]
+}
+}
+}

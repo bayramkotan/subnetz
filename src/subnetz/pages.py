@@ -10,8 +10,8 @@ from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFrame, QGridLayout
 from subnetz import theme
 from subnetz.board import Blocks, Meter, Ruler
 from subnetz.engine import EngineError, ask, number_of, spell
-from subnetz.strings import number, tr
-from subnetz.widgets import LinkLabel, Steps, Text, button, clear, label, rfc_links, scroller, segments
+from subnetz.strings import WITH_LESSONS, bare, ltr, number, rtl, tr
+from subnetz.widgets import LinkLabel, Steps, Text, button, clear, english, label, rfc_links, scroller, segments
 
 
 # Turkish order; it leaves English titles in English order too
@@ -28,6 +28,11 @@ class Page(QWidget):
 
     def ask(self, op, **fields):
         return ask(op, self.w.lang, **fields)
+
+    def note_untranslated(self, box):
+        """Lessons and concepts come to the newer languages later; until then say why they are in English."""
+        if self.w.lang not in WITH_LESSONS:
+            box.addWidget(label(tr("untranslated"), "muted", wrap=True))
 
     def opened(self):
         pass
@@ -78,6 +83,8 @@ class Workbench(Page):
             head = LinkLabel(window.concept, concept, tr(name))
             head.setObjectName("muted")
             head.setMinimumHeight(theme.px(23))
+            head.setMinimumWidth(min(head.sizeHint().width(), theme.px(130)))
+            head.setWordWrap(True)
             value = label(kind="mono", select=True, wrap=key == "ptr" and self.family == 6)
             grid.addWidget(head, r, 0, Qt.AlignTop)
             grid.addWidget(value, r, 1)
@@ -109,9 +116,9 @@ class Workbench(Page):
         self.lead.setText(tr("lead_" + v["role"], a=v["address"], c=v["cidr"]))
         concept = v["scope"] if v["scope"] in self.w.concepts else None
         name = f"[[{concept}|{v['scope_name']}]]" if concept else v["scope_name"]
-        simple = self.w.concepts[concept]["simple"] if concept else ""
+        simple = self.w.concepts[concept]["simple"] if concept and self.w.lang in WITH_LESSONS else ""
         block = f" ({v['scope_block']})" if v["scope_block"] and v["scope_block"] not in simple else ""
-        self.kind.say(f"**{name}**{block}. {simple}")
+        self.kind.say(f"**{name}**{block}" + (f". {simple}" if simple else ""))
         self.ruler.show_info(v)
         self.how.say(self.reasons(v))
 
@@ -200,8 +207,10 @@ class Lessons(Page):
         for w in (self.title, self.simple, self.deep, self.goal):
             w.setMaximumWidth(theme.px(740))
             box.addWidget(w)
+        english(*([] if window.lang in WITH_LESSONS else [self.list, self.title, self.simple, self.deep, self.goal_text]))
         box.addSpacing(4)
         box.addLayout(nav)
+        self.note_untranslated(box)
         box.addStretch()
         cols.addWidget(scroller(body), 1)
         lesson, step = window.store.value(f"lesson{self.family}", "0/0").split("/")
@@ -293,6 +302,7 @@ class Divide(Page):
         self.bits = 32 if self.family == 4 else 128
         self.block = QLineEdit("192.168.10.0/24" if self.family == 4 else "2001:db8:a::/48")
         self.block.setObjectName("mono")
+        self.block.setLayoutDirection(Qt.LeftToRight)
         self.block.setAccessibleName(tr("block"))
         self.block.setFixedWidth(theme.px(210 if self.family == 4 else 290))
         self.block.returnPressed.connect(self.start)
@@ -335,7 +345,7 @@ class Divide(Page):
         if self.family == 4:
             side.addWidget(label(tr("needs"), "h2", wrap=True))
             side.addWidget(label(tr("needs_hint"), "muted", wrap=True))
-            self.needs = QPlainTextEdit(tr("needs_sample"))
+            self.needs = QPlainTextEdit(bare(tr("needs_sample")))
             self.needs.setAccessibleName(tr("needs"))
             self.needs.setTabChangesFocus(True)
             side.addWidget(self.needs, 1)
@@ -365,9 +375,9 @@ class Divide(Page):
 
     def load(self):
         try:
-            v = self.ask("inspect", net=self.block.text())
+            v = self.ask("inspect", net=bare(self.block.text()))
         except EngineError as e:
-            self.say(str(e), True)
+            self.say(ltr(str(e)), True)
             return False
         if v["family"] != self.family:
             self.say(self.ask_wrong_family(), True)
@@ -388,7 +398,7 @@ class Divide(Page):
         try:
             self.ask("same", a="::" if self.family == 6 else "0.0.0.0", b=self.block.text())
         except EngineError as e:
-            return str(e)
+            return ltr(str(e))
         return ""
 
     def cut_equal(self, k):
@@ -416,8 +426,8 @@ class Divide(Page):
             row = ((v["cidr"], v["first"], v["last"], v["broadcast"], number(v["usable"]), piece.get("name") or "")
                    if self.family == 4 else (v["cidr"], v["last"], number(v["nets64"]) if v["nets64"] else ""))
             for c, text in enumerate(row):
-                item = QTableWidgetItem(text)
-                item.setToolTip(text)
+                item = QTableWidgetItem(ltr(text))
+                item.setToolTip(ltr(text))
                 self.table.setItem(r, c, item)
         self.table.setCurrentCell(self.current, 0)
         self.table.blockSignals(False)
@@ -459,7 +469,7 @@ class Divide(Page):
 
     def fit(self):
         needs = []
-        for n, line in enumerate(self.needs.toPlainText().splitlines(), 1):
+        for n, line in enumerate(bare(self.needs.toPlainText()).splitlines(), 1):
             if not line.strip():
                 continue
             name, _, hosts = line.strip().replace("=", " ").replace(":", " ").rpartition(" ")
@@ -467,9 +477,9 @@ class Divide(Page):
                 return self.say(tr("need_line", n=n), True)
             needs.append({"name": name.strip() or hosts, "hosts": int(hosts)})
         try:
-            v = self.ask("vlsm", net=self.block.text(), needs=needs)
+            v = self.ask("vlsm", net=bare(self.block.text()), needs=needs)
         except EngineError as e:
-            return self.say(str(e), True)
+            return self.say(ltr(str(e)), True)
         self.parent_ = (v["parent"]["start"], v["parent"]["prefix"])
         self.block.setText(v["parent"]["cidr"])
         self.pieces = [{"start": a["start"], "prefix": a["prefix"], "name": a["name"]} for a in v["allocations"]]
@@ -499,7 +509,7 @@ class Practice(Page):
             self.kind.addItem(tr("mixed") if k.startswith("mixed") else self.ask("quiz", kind=k, seed=1)["title"], k)
         self.kind.setMaxVisibleItems(20)
         self.kind.setSizePolicy(QSizePolicy.Maximum, QSizePolicy.Fixed)
-        self.kind.setMinimumWidth(theme.px(230))
+        self.kind.setMinimumWidth(theme.px(160))
         self.kind.currentIndexChanged.connect(lambda _: self.ask_new())
         self.level = int(window.store.value("level", 1))
         top.addWidget(self.kind)
@@ -535,7 +545,7 @@ class Practice(Page):
         streak = next((i for i, ok in enumerate(reversed(self.results)) if not ok), len(self.results))
         self.score.setText(tr("score", r=sum(self.results), n=len(self.results), s=streak) if self.results else "")
         self.meter.setVisible(bool(self.results))
-        self.meter.show_values(self.results[-20:])
+        self.meter.show_values(self.results[-12:])
 
     def set_level(self, i):
         self.level = i + 1
@@ -576,17 +586,20 @@ class Practice(Page):
         else:
             self.input = QLineEdit()
             self.input.setObjectName("answer")
+            if rtl():
+                self.input.setAlignment(Qt.AlignLeft | Qt.AlignAbsolute)
             self.input.setPlaceholderText(tr("your_answer"))
             self.input.setAccessibleName(tr("your_answer"))
-            self.input.setFixedWidth(theme.px(360 if self.family == 4 else 620))
+            self.input.setMinimumWidth(theme.px(360))
+            self.input.setMaximumWidth(theme.px(360 if self.family == 4 else 620))
             self.input.returnPressed.connect(self.enter)
-            row.addWidget(self.input)
+            row.addWidget(self.input, 100)
         self.main = button(tr("check"), self.enter, "main")
         self.main.setVisible(self.input is not None)
         self.hint_button = button(tr("hint"), self.show_hint)
         row.addWidget(self.main)
         row.addWidget(self.hint_button)
-        row.addStretch()
+        row.addStretch(1)
         self.area.addLayout(row)
         if self.input:
             self.input.setFocus()
@@ -599,7 +612,7 @@ class Practice(Page):
         if self.answered:
             self.ask_new()
         elif self.input and self.input.text().strip():
-            self.answer(self.input.text())
+            self.answer(bare(self.input.text()))
 
     def answer(self, text):
         if self.answered:
@@ -668,6 +681,8 @@ class Concepts(Page):
         for w in (self.title, self.simple, self.deep, self.rfc):
             w.setMaximumWidth(theme.px(720))
             box.addWidget(w)
+        english(*([] if window.lang in WITH_LESSONS else [self.list, self.title, self.simple, self.deep]))
+        self.note_untranslated(box)
         box.addStretch()
         cols.addWidget(scroller(body), 1)
         self.filter("")

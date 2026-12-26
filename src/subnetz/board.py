@@ -40,6 +40,7 @@ class Board(QWidget):
 
     def __init__(self):
         super().__init__()
+        self.setLayoutDirection(Qt.LeftToRight)     # bits are written from the left in every language
         self.family, self.addr, self.prefix = 4, 0xC0A80A4D, 26
         self.rows, self.focus, self.hidden = [], None, ()
         self.cursor, self.hover, self.drag, self.keys = 31, None, False, False
@@ -161,6 +162,7 @@ class Board(QWidget):
     # ---------------------------------------------------------------- painting
     def paintEvent(self, _):
         p = QPainter(self)
+        p.setLayoutDirection(Qt.LeftToRight)
         p.setRenderHint(QPainter.Antialiasing)
         px, col = theme.px, theme.color
         p.fillRect(self.rect(), col("frame"))
@@ -213,9 +215,12 @@ class Board(QWidget):
             p.drawRoundedRect(QRectF(x + w * .06, top - px(4), w * .88, foot - top + px(8)), 3, 3)
 
     def caption(self, p, y, text, h=24):
-        p.setFont(theme.font(14))
+        for size in (14, 13, 12, 11, 10, 9):
+            p.setFont(theme.font(size))
+            if p.fontMetrics().horizontalAdvance(text) <= theme.px(82):
+                break
         p.setPen(theme.color("f_muted"))
-        p.drawText(QRectF(theme.px(30), y, theme.px(70), theme.px(h)), Qt.AlignVCenter, text)
+        p.drawText(QRectF(theme.px(12), y, theme.px(82), theme.px(h)), Qt.AlignRight | Qt.AlignVCenter, text)
 
     def octets(self, p):
         px, col = theme.px, theme.color
@@ -381,6 +386,7 @@ class Ruler(QWidget):
 
     def __init__(self):
         super().__init__()
+        self.setLayoutDirection(Qt.LeftToRight)
         self.info = None
         self.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Fixed)
 
@@ -393,6 +399,7 @@ class Ruler(QWidget):
         if not self.info:
             return
         p = QPainter(self)
+        p.setLayoutDirection(Qt.LeftToRight)
         p.setRenderHint(QPainter.Antialiasing)
         px, col, v = theme.px, theme.color, self.info
         x0, x1, y, h = px(2), self.width() - px(2), px(36), px(34)
@@ -437,6 +444,7 @@ class Blocks(QWidget):
 
     def __init__(self, family):
         super().__init__()
+        self.setLayoutDirection(Qt.LeftToRight)
         self.family, self.bits = family, 32 if family == 4 else 128
         self.parent_prefix, self.start, self.pieces, self.current, self.hover = 24, 0, [], None, None
         self.setMouseTracking(True)
@@ -474,6 +482,7 @@ class Blocks(QWidget):
 
     def paintEvent(self, _):
         p = QPainter(self)
+        p.setLayoutDirection(Qt.LeftToRight)
         p.setRenderHint(QPainter.Antialiasing)
         px, col = theme.px, theme.color
         for i, piece in enumerate(self.pieces):
@@ -557,6 +566,7 @@ class Meter(QWidget):
 
     def paintEvent(self, _):
         p = QPainter(self)
+        p.setLayoutDirection(Qt.LeftToRight)
         p.setRenderHint(QPainter.Antialiasing)
         w, h, col = theme.px(self.w), theme.px(self.h), theme.color
         for i, v in enumerate(self.values):

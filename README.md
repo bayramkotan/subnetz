@@ -31,8 +31,20 @@ Portable builds for Windows, macOS and Linux are attached to every
 - **Practice**: 21 kinds of questions without end, three levels, and a worked solution for every answer.
 - **Concepts**: 72 concepts from ARP to 464XLAT, each with its RFC. Every underlined term opens its card.
 
-English and Turkish, six themes, adjustable text size, full keyboard use. Nothing is sent anywhere; the app goes
+Twelve themes, six of them warm, adjustable text size, full keyboard use. Nothing is sent anywhere; the app goes
 online only when you ask it to check for updates.
+
+![Themes](https://raw.githubusercontent.com/bayramkotan/subnetz/main/docs/themes.png)
+
+## Languages
+
+Twenty interface languages: Azerbaijani, Indonesian, German, English, Spanish, French, Italian, Dutch, Polish, Portuguese,
+Romanian, Turkish, Russian, Ukrainian, Arabic, Urdu, Persian, Chinese, Japanese and Korean. Arabic, Urdu and Persian run
+from right to left, while addresses and formulas keep their order.
+
+Menus, pages, address facts, practice questions with their solutions and error messages are in all twenty. Lessons and
+concept cards are in English and Turkish so far; the other languages show them in English. Corrections are welcome: the
+texts are in `src/subnetz/i18n/` and `content/`.
 
 ![A lesson](https://raw.githubusercontent.com/bayramkotan/subnetz/main/docs/lesson.png)
 
@@ -55,7 +67,7 @@ subnetz eui64 00:1a:2b:3c:4d:5e 2001:db8:a:1::/64
 subnetz quiz --kind network --level 2
 ```
 
-Add `--json` for machine-readable output and `--lang tr` for Turkish.
+Add `--json` for machine-readable output and `--lang de` (or any of the twenty language codes) for another language.
 
 ## Library
 
@@ -82,7 +94,8 @@ Operations: `inspect`, `split`, `vlsm`, `summarize`, `same`, `route`, `eui64`, `
 ## Türkçe
 
 subnetz, IPv4 ve IPv6 adreslerini bitleri kendin oynatarak öğreten bir masaüstü uygulamasıdır. 22 ders,
-sınırsız alıştırma, ağ bölme ve VLSM tezgâhı, 72 kavram içerir. Arayüz ve dersler Türkçe ve İngilizcedir.
+sınırsız alıştırma, ağ bölme ve VLSM tezgâhı, 72 kavram içerir. Arayüz 20 dildedir;
+dersler ve kavramlar şimdilik Türkçe ve İngilizcedir. 12 tema vardır, altısı sıcak renklidir.
 
 ## Development
 
@@ -93,6 +106,7 @@ cargo test
 npm run build && npm test
 ```
 
-Fonts: Atkinson Hyperlegible Next and Mono (SIL Open Font License), made to keep 0 and O, 1 and l apart.
+Fonts: Atkinson Hyperlegible Next and Mono (SIL Open Font License), made to keep 0 and O, 1 and l apart;
+Noto Sans for Cyrillic and Azerbaijani, Vazirmatn for Arabic, Persian and Urdu (both SIL Open Font License).
 
 MIT © Bayram Kotan

@@ -1,0 +1,303 @@
+{
+"cli": {
+"address": "Ünvan",
+"mask": "Maska",
+"network": "Şəbəkə",
+"prefix": "Prefiks",
+"wildcard": "Wildcard",
+"first": "İlk host",
+"last": "Son host",
+"broadcast": "Yayım",
+"size": "Ünvan sayı",
+"usable": "İstifadə oluna bilən host",
+"role": "Bu ünvan",
+"scope": "Növü",
+"ptr": "Tərs DNS",
+"free": "boş",
+"right": "Doğrudur: {a}",
+"wrong": "Düzgün cavab: {a}",
+"full": "Tam yazılış",
+"first_address": "İlk ünvan",
+"last_address": "Son ünvan",
+"nets64": "İçindəki /64 şəbəkələr",
+"solicited": "Dinlədiyi qrup",
+"mac": "Aparat ünvanı",
+"inner_v4": "İçindəki IPv4",
+"same": "Bəli, eyni şəbəkə",
+"different": "Xeyr, fərqli şəbəkələr"
+},
+"scopes": {
+"public": "Ümumi",
+"private": "Özəl",
+"loopback": "Loopback",
+"link-local": "Link-local",
+"cgnat": "Operator NAT-ı (paylaşılan)",
+"documentation": "Sənəd nümunəsi",
+"multicast": "Multicast",
+"reserved": "Ayrılmış",
+"this-network": "“Bu şəbəkə”",
+"limited-broadcast": "Məhdud yayım",
+"benchmark": "Performans sınağı",
+"ietf": "IETF protokolları",
+"relay6to4": "Keçmiş 6to4 ötürücüsü",
+"unspecified": "Müəyyən edilməmiş",
+"loopback6": "Loopback",
+"mapped": "IPv4 uyğunlaşdırılmış",
+"nat64": "NAT64",
+"discard": "Atılan",
+"teredo": "Teredo tuneli",
+"documentation6": "Sənəd nümunəsi",
+"ietf6": "IETF protokolları",
+"6to4": "6to4 tuneli",
+"link-local6": "Link-local",
+"site-local": "Site-local (ləğv edilib)",
+"multicast6": "Multicast",
+"ula": "Yerli (ULA)",
+"gua": "Qlobal",
+"reserved6": "Paylanmayıb"
+},
+"roles": {
+"network": "Şəbəkə ünvanı",
+"broadcast": "Yayım ünvanı",
+"host": "Host ünvanı",
+"p2p": "Nöqtədən nöqtəyə bağlantının ucu",
+"single": "Tək ünvan",
+"group": "Qrup ünvanı",
+"router-anycast": "Şəbəkənin adı; marşrutlaşdırıcılarına da çatır",
+"interface": "İnterfeys ünvanı"
+},
+"choices": {
+"yes": "Bəli, eyni şəbəkə",
+"no": "Xeyr, fərqli şəbəkələr",
+"valid": "Etibarlı",
+"invalid": "Etibarsız"
+},
+"errors": {
+"empty": "Bir ünvan yaz, məsələn 192.168.10.77/26.",
+"octet_count": "IPv4 ünvanı nöqtə ilə ayrılmış 4 ədəddən ibarətdir; burada {x} hissə var.",
+"octet_chars": "“{x}” ədəd deyil. Hər hissə 0 ilə 255 arasında ədəd olmalıdır.",
+"octet_range": "{x} 8 bitə sığmır. Oktet ən çoxu 255 ola bilər.",
+"leading_zero": "{x} ədədini əvvəlindəki sıfır olmadan yaz. Bəzi proqramlar onu səkkizlik ədəd sayıb başqa ünvana gedir.",
+"prefix_range": "“{x}” prefiks uzunluğu deyil. 0 ilə 32 arasında ədəd yaz.",
+"mask_gap": "{x} etibarlı maska deyil: 1 bitləri əvvəldə və fasiləsiz olmalıdır.",
+"split_range": "{x} ölçüsünə bölmək olmaz. Yeni prefiks indikindən qısa, /32-dən uzun ola bilməz.",
+"needs_empty": "Ən azı bir şəbəkə əlavə et; host sayı 1 və ya daha çox olsun.",
+"vlsm_full": "“{x}” üçün yer qalmayıb. Daha böyük blok seç və ya host saylarını azalt.",
+"unknown_op": "Naməlum əməliyyat: {x}",
+"unknown_quiz": "Naməlum sual növü: {x}",
+"mixed_family": "{x} digər IP versiyasına aiddir. Hamısında ya IPv4, ya IPv6 işlət.",
+"v6_zone": "Faiz işarəsindən sonrasını yazma. {x} içində o hissə bir kompüterin şəbəkə kartını göstərir, ünvana aid deyil.",
+"v6_double": "“{x}” içində :: bir dəfədən çox keçir. Onda hansının neçə sıfır olduğu bilinmir.",
+"v6_colon": "“{x}” kənarında iki nöqtə artıq və ya əskikdir. Tək iki nöqtənin hər iki yanında qrup olmalıdır.",
+"v6_digit": "“{x}” onaltılıq qrup deyil. Yalnız 0–9 və a–f işlənir.",
+"v6_long": "“{x}” çox uzundur. Qrupda ən çoxu 4 onaltılıq rəqəm olur.",
+"v6_many": ":: ən azı bir qrupu əvəz etməlidir, amma 8 qrupdan {x} artıq yazılıb.",
+"v6_count": "IPv6 ünvanı 8 qrupdan ibarətdir; burada {x} qrup var və qalanını dolduracaq :: yoxdur.",
+"prefix6_range": "“{x}” IPv6 prefiks uzunluğu deyil. 0 ilə 128 arasında ədəd yaz.",
+"vlsm6": "IPv6 şəbəkələrinin ölçüsü host sayına görə seçilmir: hər şəbəkəyə /64 verilir.",
+"mac": "“{x}” aparat ünvanı deyil. 12 onaltılıq rəqəm yaz, məsələn 00:1a:2b:3c:4d:5e.",
+"eui64_prefix": "EUI-64 64 bit doldurur; şəbəkə {x} yox, /64 olmalıdır."
+},
+"quiz": {
+"to_binary": {
+"title": "Onluqdan ikiliyə",
+"prompt": "{n} ədədini 8 bit kimi yaz.",
+"hint": "Sığan ən böyük çəkini çıxaraq irəlilə: 128, 64, 32, 16, 8, 4, 2, 1.",
+"steps": [
+"{n} = {sum}",
+"İşlətdiyin hər çəkinin altına 1, digərlərinə 0 yaz: `{bits}`"
+]
+},
+"from_binary": {
+"title": "İkilikdən onluğa",
+"prompt": "`{bits}` hansı ədəddir?",
+"hint": "Altında 1 olan çəkiləri topla.",
+"steps": [
+"1 olan çəkilər: {sum}",
+"Cəmi {n}"
+]
+},
+"prefix_to_mask": {
+"title": "Prefiksdən maskaya",
+"prompt": "/{p} prefiksini nöqtəli maska kimi yaz.",
+"hint": "Hər tam 8-lik qrup üçün 255 yaz, sonra qalan okteti hesabla.",
+"steps": [
+"/{p}: {full} tam oktet və daha {rest} ədəd 1 biti",
+"Sərhədin düşdüyü oktet {maskoctet}",
+"Maska: {mask}"
+]
+},
+"mask_to_prefix": {
+"title": "Maskadan prefiksə",
+"prompt": "{mask} hansı prefiks uzunluğudur?",
+"hint": "1 bitlərini say. Hər 255 8 bit edir.",
+"steps": [
+"{full} oktet 255-dir: {full} × 8 bit",
+"Növbəti oktetdən {rest} bit gəlir",
+"Cəmi: /{p}"
+]
+},
+"network": {
+"title": "Şəbəkə ünvanı",
+"prompt": "{addr}/{p} hansı şəbəkə ünvanına aiddir?",
+"hint": "{octet}-ci oktetdə blok ölçüsü {step}. Dəyərə bərabər və ya ondan kiçik ən yaxın misli tap.",
+"steps": [
+"Sərhəd {octet}-ci oktetə düşür; maska orada {maskoctet}",
+"Blok ölçüsü: 256 − {maskoctet} = {step}",
+"{value}, {from} ilə {to} arasındadır; blok {from} dəyərindən başlayır",
+"Şəbəkə ünvanı: {net}"
+]
+},
+"broadcast": {
+"title": "Yayım ünvanı",
+"prompt": "{addr}/{p} üçün yayım ünvanı nədir?",
+"hint": "Növbəti blokun başlanğıcını tap, bir geri qayıt.",
+"steps": [
+"{octet}-ci oktetdə blok ölçüsü: 256 − {maskoctet} = {step}",
+"Bu blok {octet}-ci oktetdə {from} ilə {to} arasını tutur",
+"Son ünvanda sonrakı oktetlərin hamısı 255 olur",
+"Yayım ünvanı: {bcast}"
+]
+},
+"last_host": {
+"title": "Son host",
+"prompt": "{addr}/{p} şəbəkəsində son istifadə oluna bilən host ünvanı nədir?",
+"hint": "Yayım ünvanından dərhal əvvəl gəlir.",
+"steps": [
+"Şəbəkə: {net}/{p}",
+"Yayım ünvanı: {bcast}",
+"Bir əskiyi: {last}"
+]
+},
+"host_count": {
+"title": "Neçə host?",
+"prompt": "/{p} şəbəkədə neçə host istifadə oluna bilər?",
+"hint": "Host bitlərini say, ikinin o qüvvətini al, iki çıx.",
+"steps": [
+"Host bitləri: 32 − {p} = {hostbits}",
+"2 üstü {hostbits} = {size} ünvan",
+"Şəbəkə və yayımı çıx: {usable}"
+]
+},
+"same_network": {
+"title": "Eyni şəbəkədədir?",
+"prompt": "Cihazın ünvanı {addr}/{p}. {b} ünvanına şlüz olmadan birbaşa çata bilərmi?",
+"hint": "Hər ikisinin şəbəkə ünvanını tap və müqayisə et.",
+"steps": [
+"{addr}/{p}, {net}/{p} şəbəkəsindədir",
+"{b}/{p}, {netb}/{p} şəbəkəsindədir"
+],
+"yes": "Şəbəkələr eynidir: cihaz hədəfi ARP ilə soruşur və birbaşa çatdırır.",
+"no": "Şəbəkələr fərqlidir: paket standart şlüzə gedir."
+},
+"prefix_for_hosts": {
+"title": "Sığan ən kiçik şəbəkə",
+"prompt": "{hosts} hosta çatan ən uzun prefiks hansıdır?",
+"hint": "Şəbəkə və yayım üçün iki əlavə et, sonra ikinin ilk çatan qüvvətini tap.",
+"steps": [
+"{hosts} host + şəbəkə + yayım = {need} ünvan",
+"Çatan ilk qüvvət {power}; bunun üçün {bits} host biti lazımdır",
+"32 − {bits} = /{q}"
+]
+},
+"subnet_count": {
+"title": "Neçə alt şəbəkə?",
+"prompt": "{parent} şəbəkəsi /{p} şəbəkələrə bölünür. Neçə ədəd alınır?",
+"hint": "Neçə bitin host tərəfindən şəbəkə tərəfinə keçdiyini say.",
+"steps": [
+"Borc alınan bitlər: {p} − {pp} = {borrow}",
+"Hər borc bit sayı ikiqat artırır: 2 üstü {borrow}"
+]
+},
+"scope": {
+"title": "Necə ünvandır?",
+"prompt": "{a} hansı növ ünvandır?",
+"hint": "Əvvəl birinci, sonra ikinci oktetə bax. Ən asan nəzərdən qaçan 172.16–172.31 və 100.64–100.127 aralıqlarıdır.",
+"scope_block": "{a}, {block} blokunun içindədir ({rfc})",
+"scope_public": "{a} xüsusi blokların heç birində deyil, adi ümumi ünvandır",
+"steps": []
+},
+"summarize": {
+"title": "Marşrutları ümumiləşdir",
+"prompt": "Bu şəbəkələri tək blok kimi yaz: {list}",
+"hint": "Neçə şəbəkə var? Prefiks bunları ayıran bit sayı qədər qısalır.",
+"steps": [
+"Yan-yana {count} şəbəkəni ayırmaq üçün {k} bit lazımdır",
+"/{child} − {k} = /{q}",
+"İlk şəbəkə /{q} sərhədindədir; blok {sum}"
+]
+},
+"v6_shorten": {
+"title": "Ünvanı qısalt",
+"prompt": "`{full}` ünvanını qaydaların icazə verdiyi ən qısa şəkildə yaz.",
+"hint": "Əvvəl hər qrupun əvvəlindəki sıfırları at. Sonra ən uzun sıfır qrupları sırasının yerinə bir dəfə :: qoy.",
+"steps": [
+"Əvvəldəki sıfırlar olmadan: `{bare}`",
+"Ən uzun sıfır qrupları sırası :: olur (bərabərdirsə, birincisi)",
+"Nəticə: `{addr}`"
+]
+},
+"v6_expand": {
+"title": "Tam yaz",
+"prompt": "`{addr}` ünvanını tam yaz: 4 rəqəmli 8 qrup.",
+"hint": "Gördüyün qrupları say. Çatmayanların yerini :: tutur.",
+"steps": [
+":: yerini, 8 qrup olana qədər 0000 ilə doldur",
+"Hər qrupu soluna sıfır qoyaraq 4 rəqəmə tamamla",
+"Nəticə: `{full}`"
+]
+},
+"v6_valid": {
+"title": "Etibarlıdır?",
+"prompt": "`{shown}` etibarlı IPv6 ünvanıdır?",
+"hint": "Üç şeyə bax: 8 qrup və ya bir ::, qrupda ən çoxu 4 rəqəm, yalnız 0–9 və a–f.",
+"ok": "Cəmi 8 qrup, 4 rəqəmdən uzun qrup yox, bütün rəqəmlər onaltılıqdır. Böyük hərf olar, kiçik hərf tövsiyə edilir.",
+"steps": []
+},
+"v6_type": {
+"title": "Necə ünvandır?",
+"prompt": "`{a}` hansı növ ünvandır?",
+"hint": "İlk qrupa bax: 2 və ya 3, fe80, fc və ya fd, ff.",
+"block": "`{a}`, {block} blokunun içindədir ({rfc})",
+"steps": []
+},
+"v6_network": {
+"title": "Ünvanın şəbəkəsi",
+"prompt": "`{addr}`/{p} hansı şəbəkədədir? İlk ünvanını yaz.",
+"hint": "/{p} düz {d} onaltılıq rəqəm tutur. Onları saxla, qalanını sıfır et.",
+"steps": [
+"Tam yazılış: `{full}`. İlk {d} rəqəm qalır",
+"Ondan sonrası 0 olur: `{net}`"
+],
+"inside": "Sərhəd növbəti rəqəmin içinə düşür: {digit} = `{dbits}`. {rest} bitini saxla: `{kbits}` = {kept}"
+},
+"v6_subnets": {
+"title": "Neçə /64 şəbəkə?",
+"prompt": "`{block}` içinə neçə /64 şəbəkə sığır?",
+"hint": "/{p} ilə /64 arasındakı bitləri say.",
+"steps": [
+"64 − {p} = {k} bit alt şəbəkə nömrəsinə qalır",
+"2 üstü {k} şəbəkə"
+]
+},
+"v6_eui64": {
+"title": "Aparat ünvanından ünvan",
+"prompt": "Kartın aparat ünvanı `{mac}`. EUI-64 ilə `{net}` şəbəkəsində hansı ünvanı alır?",
+"hint": "Ortaya ff:fe qoy, sonra ilk baytın 7-ci bitini çevir.",
+"steps": [
+"Ortada ff:fe: `{mid}`",
+"İlk bayt {first}, {flip} olur",
+"Prefikslə birləşdirəndə: `{ans}`"
+]
+},
+"v6_solicited": {
+"title": "Qonşu sualı qrupu",
+"prompt": "Ünvanı `{addr}` olan cihaz qonşu suallarını hansı multicast qrupunda dinləyir?",
+"hint": "ff02::1:ff və ünvanın son 6 onaltılıq rəqəmi.",
+"steps": [
+"Son 6 rəqəm: `{last}`",
+"ff02::1:ff ardına qoyanda: `{ans}`"
+]
+}
+}
+}

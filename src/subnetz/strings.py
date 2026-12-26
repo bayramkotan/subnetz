@@ -1,4 +1,16 @@
-"""Interface texts: key -> (English, Turkish)."""
+"""Interface texts: key -> (English, Turkish). The other languages are in `i18n/`, one file each."""
+import json
+import re
+from functools import lru_cache
+from importlib import resources
+
+# in the order of their own names, the way the menu shows them
+LANGUAGES = {
+    "az": "Azərbaycan Türkcəsi", "id": "Bahasa Indonesia", "de": "Deutsch", "en": "English", "es": "Español", "fr": "Français",
+    "it": "Italiano", "nl": "Nederlands", "pl": "Polski", "pt": "Português", "ro": "Română", "tr": "Türkçe", "ru": "Русский",
+    "uk": "Українська", "ar": "العربية", "ur": "اردو", "fa": "فارسی", "zh": "中文", "ja": "日本語", "ko": "한국어"}
+RIGHT_TO_LEFT = {"ar", "fa", "ur"}
+WITH_LESSONS = {"en", "tr"}      # the others show the lessons and concepts in English for now
 
 TEXTS = {
     "bench": ("Workbench", "Tezgâh"), "lessons": ("Lessons", "Dersler"), "divide": ("Divide", "Böl"),
@@ -122,20 +134,55 @@ TEXTS = {
              "Ctrl+1 … Ctrl+5\tSayfalar\nCtrl+I\tIPv4 / IPv6 değiştir\nCtrl+L\tAdres yaz\nAlt+Sağ, Alt+Sol\tSonraki ve önceki adım\n"
              "Sol, Sağ\tBitler arasında gez (tahta seçiliyken)\nBoşluk\tSeçili biti çevir\n"
              "+ ve −\tSınırı kaydır\nCtrl+D\tDerin açıklamalar\nCtrl++, Ctrl+−, Ctrl+0\tYazı boyu"),
+    "untranslated": ("The lesson and concept texts are not translated yet and are shown in English.",
+                     "Ders ve kavram metinleri henüz çevrilmedi, İngilizce gösteriliyor."),
+    "t_kilim": ("Kilim", "Kilim"), "t_amber": ("Amber", "Kehribar"), "t_pomegranate": ("Pomegranate", "Nar"),
+    "t_sunset": ("Sunset", "Günbatımı"), "t_walnut": ("Walnut", "Ceviz"), "t_ember": ("Ember", "Kor"),
     "t_cat6": ("Cat 6", "Cat 6"), "t_rack": ("Server room", "Sistem odası"), "t_fiber": ("Fibre", "Fiber"),
     "t_blueprint": ("Blueprint", "Ozalit"), "t_copper": ("Copper", "Bakır"), "t_contrast": ("High contrast", "Yüksek karşıtlık"),
 }
 
 LANG = "en"
+THOUSANDS = {**dict.fromkeys(("tr", "az", "de", "es", "pt", "it", "nl", "id", "ro"), "."),
+             **dict.fromkeys(("fr", "pl", "ru", "uk"), "\u00a0")}
+
+
+@lru_cache
+def table(lang):
+    if lang in ("en", "tr"):
+        return {k: v[lang == "tr"] for k, v in TEXTS.items()}
+    return json.loads(resources.files("subnetz").joinpath("i18n", f"{lang}.json").read_text(encoding="utf-8"))
+
+
+def rtl():
+    return LANG in RIGHT_TO_LEFT
+
+
+# markup | an address, a number, a formula or an English name
+PIECE = re.compile(r"(\[\[[\w-]+\||<[^>]*>|\u2066[^\u2069]*\u2069)|(`[^`]+`(?:/\d+)?|(?:[A-Za-z0-9]|:(?=[:0-9a-f])|/(?=\d))"
+                   r"(?:[ ,.:/=+×−–…<>%_^\-]*[A-Za-z0-9])*(?:::|:(?=:))?)")
+
+
+def ltr(text):
+    """Keep addresses and formulas in one piece, read from the left, inside a right-to-left sentence."""
+    if not rtl():
+        return text
+    text = PIECE.sub(lambda m: m[1] or f"\u2066{m[2]}\u2069", text)
+    # the mark in front keeps a sentence that begins with an address from being laid out as English
+    return "\u200f" + text if re.search("[\u0600-\u06ff]", text) and text[0] != "\u200f" else text
+
+
+def bare(text):
+    """Without the invisible direction marks, for text that is read again as input."""
+    return re.sub("[\u200e\u200f\u2066-\u2069]", "", text)
 
 
 def tr(key, **values):
-    text = TEXTS[key][1 if LANG == "tr" else 0]
+    text = table(LANG)[key]
     for k, v in values.items():
         text = text.replace("{" + k + "}", str(v))
-    return text
+    return ltr(text)
 
 
 def number(n):
-    n = int(n)
-    return f"{n:,}".replace(",", "." if LANG == "tr" else ",")
+    return f"{int(n):,}".replace(",", THOUSANDS.get(LANG, ","))

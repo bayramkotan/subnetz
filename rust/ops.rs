@@ -25,7 +25,7 @@ pub fn dispatch(req: &Value) -> Value {
         "quiz" => crate::quiz::question(req, lang),
         "check" => crate::quiz::check(req, lang),
         "lessons" => Ok(content::lessons(lang)),
-        "concepts" => Ok(content::texts(lang)["concepts"].clone()),
+        "concepts" => Ok(content::section(lang, "concepts").clone()),
         "version" => Ok(json!({"version": crate::VERSION})),
         "cli" => {
             let args: Vec<String> = req["args"].as_array().into_iter().flatten()
