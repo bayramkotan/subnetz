@@ -1,0 +1,52 @@
+name: macos
+
+# Started only by the release workflow, which waits for it, takes its files and deletes this run.
+# It is separate because a job that never gets a macOS runner marks its whole run as failed.
+run-name: "v${{ inputs.version }}: macOS build ${{ inputs.key }}"
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: "Version to build (without v)"
+        required: true
+      key:
+        description: "Set by the release workflow to find this run"
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    if: github.repository == 'bayramkotan/subnetz'
+    runs-on: macos-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          ref: refs/tags/v${{ inputs.version }}
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.12"
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: x86_64-apple-darwin,aarch64-apple-darwin
+      - name: Build the wheel
+        run: |
+          pip install "maturin>=1.7,<2"
+          maturin build --release --locked --target universal2-apple-darwin --out wheels
+      - name: Build the app
+        run: |
+          pip install . pyinstaller pillow
+          python packaging/build.py
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-wheel
+          path: wheels/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@v7
+        with:
+          name: macos-app
+          path: dist/*.zip
+          if-no-files-found: error

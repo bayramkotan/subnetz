@@ -235,70 +235,67 @@ jobs:
           CARGO_REGISTRY_TOKEN: ${{ steps.auth.outputs.token }}
         run: cargo publish --locked
 
-  # macOS runners are sometimes unavailable for hours. Nothing above waits for this job,
-  # and its failure does not fail the release.
+  # GitHub sometimes has no macOS runner for hours, and a job without a runner fails its whole run,
+  # whatever continue-on-error says. So macOS builds in its own run (macos.yml), and this job, on Linux,
+  # waits for it, adds its files to the release and removes that run. It never fails the release.
   macos:
     name: macOS (optional)
-    needs: test
-    runs-on: macos-latest
-    continue-on-error: true
-    timeout-minutes: 45
-    outputs:
-      built: ${{ steps.done.outputs.built }}
-    steps:
-      - uses: actions/checkout@v5
-        with:
-          ref: ${{ env.REF }}
-      - uses: actions/setup-python@v6
-        with:
-          python-version: "3.12"
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          targets: x86_64-apple-darwin,aarch64-apple-darwin
-      - name: Build the wheel
-        run: |
-          pip install "maturin>=1.7,<2"
-          maturin build --release --locked --target universal2-apple-darwin --out wheels
-      - name: Build the app
-        run: |
-          pip install . pyinstaller pillow
-          python packaging/build.py
-      - uses: actions/upload-artifact@v7
-        with:
-          name: macos-wheel
-          path: wheels/*
-          if-no-files-found: error
-      - uses: actions/upload-artifact@v7
-        with:
-          name: macos-app
-          path: dist/*.zip
-          if-no-files-found: error
-      - id: done
-        run: echo "built=true" >> "$GITHUB_OUTPUT"
-
-  macos-publish:
-    name: macOS publish (optional)
-    needs: [macos, pypi, github-release]
-    if: needs.macos.outputs.built == 'true'
+    needs: [pypi, github-release]
     runs-on: ubuntu-latest
     continue-on-error: true
     permissions:
+      actions: write
       contents: write
       id-token: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
     steps:
-      - uses: actions/download-artifact@v8
-        with:
-          name: macos-app
-          path: assets
-      - uses: actions/download-artifact@v8
-        with:
-          name: macos-wheel
-          path: dist
+      - name: Build on macOS if a runner is available
+        id: build
+        continue-on-error: true
+        run: |
+          set +e
+          V="${VERSION#v}"
+          for try in 1 2; do
+            key="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$try"
+            gh workflow run macos.yml --ref main -f version="$V" -f key="$key"
+            id=""
+            for i in $(seq 1 12); do
+              sleep 5
+              id=$(gh run list --workflow macos.yml --limit 20 --json databaseId,displayTitle -q ".[] | select(.displayTitle | endswith(\"$key\")) | .databaseId")
+              [ -n "$id" ] && break
+            done
+            [ -z "$id" ] && continue
+            state=""
+            for i in $(seq 1 100); do      # at most 50 minutes
+              state=$(gh run view "$id" --json status,conclusion -q '.status + " " + .conclusion')
+              case "$state" in completed*) break ;; esac
+              sleep 30
+            done
+            if [ "$state" = "completed success" ]; then
+              gh run download "$id" --name macos-wheel --dir dist && gh run download "$id" --name macos-app --dir assets \
+                && echo "built=true" >> "$GITHUB_OUTPUT"
+            else
+              echo "macOS build, try $try: ${state:-unknown}"
+              case "$state" in
+                completed*) ;;
+                *) gh run cancel "$id"; sleep 20 ;;
+              esac
+              gh run view "$id" --log-failed 2>/dev/null | tail -n 200      # kept here, the run goes away
+            fi
+            gh run delete "$id"
+            [ "$state" = "completed success" ] && exit 0
+          done
+          echo "::notice::No macOS build for $V this time. Everything else is published; run this workflow by hand later to add it."
+          exit 0
       - name: Add the app to the GitHub release
-        env:
-          GH_TOKEN: ${{ github.token }}
-        run: gh release upload "v${VERSION#v}" assets/* --clobber --repo "$GITHUB_REPOSITORY"
+        if: steps.build.outputs.built == 'true'
+        continue-on-error: true
+        run: gh release upload "v${VERSION#v}" assets/* --clobber
       - name: Add the wheel to PyPI
+        if: steps.build.outputs.built == 'true'
+        continue-on-error: true
         uses: pypa/gh-action-pypi-publish@release/v1
         with:
           skip-existing: true
