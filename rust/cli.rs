@@ -19,7 +19,7 @@ fn width(s: &str) -> usize {
 /// Run a command; returns the exit code and everything to print.
 pub fn run(args: &[String], lang: &str) -> (i32, String) {
     let mut lang = lang.to_string();
-    let mut as_json = false;
+    let (mut as_json, mut deep) = (false, false);
     let mut opts: Vec<(String, String)> = vec![];
     let mut pos: Vec<String> = vec![];
     let mut it = args.iter();
@@ -28,6 +28,7 @@ pub fn run(args: &[String], lang: &str) -> (i32, String) {
             "-v" | "-V" | "--version" => return (0, format!("subnetz {}", crate::VERSION)),
             "-h" | "--help" => pos.insert(0, "help".into()),
             "--json" => as_json = true,
+            "--deep" => deep = true,
             "--lang" => lang = it.next().cloned().unwrap_or_default(),
             "--to" | "--kind" | "--level" | "--seed" | "--answer" => {
                 opts.push((a[2..].into(), it.next().cloned().unwrap_or_default()))
@@ -72,6 +73,7 @@ pub fn run(args: &[String], lang: &str) -> (i32, String) {
         }
         ("eui64", [mac]) => json!({"op": "eui64", "mac": mac}),
         ("eui64", [mac, net]) => json!({"op": "eui64", "mac": mac, "net": net}),
+        ("journey", names) if names.len() < 2 => json!({"op": "journey", "name": names.first().cloned().unwrap_or_default()}),
         ("learn", _) => return learn(rest, lang),
         ("explain", [id]) => return explain(id, lang),
         // a bare address is the most common wish: subnetz 10.0.0.1/8
@@ -89,6 +91,9 @@ pub fn run(args: &[String], lang: &str) -> (i32, String) {
     }
     let list = |v: &Value| v.as_array().into_iter().flatten().map(row).collect::<Vec<_>>().join("\n");
     let out = match request["op"].as_str().unwrap() {
+        "journey" if v["steps"].is_null() => v["journeys"].as_array().unwrap().iter()
+            .map(|j| format!("IPv{}  {:<8}{}", j["family"], get(j, "id"), get(j, "title"))).collect::<Vec<_>>().join("\n"),
+        "journey" => crate::journey::tell(&v, deep),
         "inspect" if v["family"] == 6 => {
             let mut s = vec![];
             for k in ["address", "full", "prefix", "network", "first", "last", "role_name", "scope_name", "nets64",

@@ -157,7 +157,7 @@ dependencies = [
 
 [[package]]
 name = "subnetz"
-version = "0.0.3"
+version = "0.0.4"
 dependencies = [
  "pyo3",
  "serde_json",

@@ -29,9 +29,9 @@
  {"net":"192.168.10.200/27","focus":[24,27],"goal":{"network":"192.168.10.160","prefix":27}},
  {"net":"172.16.37.5/20","focus":[16,20],"rows":["mask","network"]}]},
 {"id":"delivery","steps":[
- {"net":"192.168.10.77/26","focus":[0,26]},
+ {"journey":"arp","net":"192.168.10.77/26","focus":[0,26]},
  {"net":"192.168.10.77/26","focus":[24,26],"goal":{"network":"192.168.10.128","prefix":26}},
- {"net":"192.168.10.77/24","focus":[24,26]}]},
+ {"journey":"web","net":"192.168.10.77/24","focus":[24,26]}]},
 {"id":"split","steps":[
  {"net":"192.168.10.0/24","focus":[24,25],"goal":{"prefix":25}},
  {"net":"192.168.10.0/26","focus":[24,26],"goal":{"address":"192.168.10.192","prefix":26}},
@@ -51,6 +51,18 @@
  {"net":"10.1.4.0/22","focus":[20,24]},
  {"net":"10.1.5.20/24","focus":[0,24]},
  {"net":"10.1.5.20/32","focus":[0,32],"goal":{"prefix":0}}]},
+{"id":"icmp","steps":[
+ {"net":"192.168.1.10/24","focus":[0,32]},
+ {"net":"192.168.1.10/24","focus":[0,32],"goal":{"address":"127.0.0.1"}},
+ {"net":"203.0.113.1/24","focus":[0,32],"journey":"ttl"}]},
+{"id":"mtu","steps":[
+ {"net":"192.168.1.10/24","focus":[24,32]},
+ {"net":"192.168.1.10/24","focus":[24,32],"journey":"mtu"},
+ {"net":"203.0.113.7/24","focus":[24,32],"journey":"mtu"}]},
+{"id":"arp-safety","steps":[
+ {"net":"192.168.1.1/24","focus":[24,32],"journey":"arp"},
+ {"net":"192.168.1.1/24","focus":[24,32],"journey":"spoof"},
+ {"net":"192.168.1.0/24","focus":[24,32],"goal":{"prefix":26}}]},
 {"id":"v6-why","steps":[
  {"net":"2001:db8:a:1::25/64","focus":[0,128]},
  {"net":"2001:db8:a:1::25/64","focus":[0,64]},
@@ -76,12 +88,12 @@
  {"net":"fe80::21a:2bff:fe3c:4d5e/64","focus":[64,72],"goal":{"mac":"02:1a:2b:3c:4d:5e"}},
  {"net":"2001:db8:a:1:9c4e:61f3:2ab8:d07/64","focus":[64,128]}]},
 {"id":"v6-slaac","steps":[
- {"net":"fe80::9c4e:61f3:2ab8:d07/64","focus":[0,64]},
+ {"journey":"slaac","net":"fe80::9c4e:61f3:2ab8:d07/64","focus":[0,64]},
  {"net":"ff02::2/16","focus":[0,16]},
  {"net":"2001:db8:a:1:9c4e:61f3:2ab8:d07/64","focus":[0,64]},
  {"net":"2001:db8:a:100::/56","focus":[56,64],"goal":{"prefix":64}}]},
 {"id":"v6-ndp","steps":[
- {"net":"2001:db8:a:1::25/64","focus":[104,128]},
+ {"journey":"ndp","net":"2001:db8:a:1::25/64","focus":[104,128]},
  {"net":"ff02::1:ff00:25/104","focus":[104,128],"goal":{"address":"ff02::1:ff3c:4d5e"}},
  {"net":"::/128","focus":[0,128]}]},
 {"id":"v6-plan","steps":[
@@ -89,16 +101,28 @@
  {"net":"2001:db8:a:1000::/52","focus":[48,52],"goal":{"network":"2001:db8:a:f000::","prefix":52}},
  {"net":"2001:db8:a:ffff::/127","focus":[127,128]}]},
 {"id":"v6-header","steps":[
+ {"journey":"web6","net":"2001:db8:a:1::25/64","focus":[0,128]},
  {"net":"2001:db8:a:1::25/64","focus":[0,128]},
- {"net":"2001:db8:a:1::25/64","focus":[0,128]},
- {"net":"2001:db8:a:1::25/64","focus":[0,128]}]},
+ {"journey":"pmtu","net":"2001:db8:a:1::25/64","focus":[0,128]}]},
 {"id":"v6-transition","steps":[
  {"net":"2001:db8:a:1::25/64","focus":[0,64]},
  {"net":"2002:cb00:7105::1/48","focus":[16,48],"goal":{"inner_v4":"203.0.113.6"}},
  {"net":"64:ff9b::c633:6407/96","focus":[96,128]},
  {"net":"64:ff9b::c633:6407/96","focus":[0,96]}]},
 {"id":"v6-security","steps":[
- {"net":"2001:db8:a:1:9c4e:61f3:2ab8:d07/64","focus":[64,128]},
+ {"journey":"rogue","net":"2001:db8:a:1:9c4e:61f3:2ab8:d07/64","focus":[64,128]},
  {"net":"ff02::1/16","focus":[0,16]},
- {"net":"fe80::1/64","focus":[0,10]}]}
+ {"net":"fe80::1/64","focus":[0,10]}]},
+{"id":"v6-icmp","steps":[
+ {"net":"2001:db8:a:1::10/64","focus":[0,128],"journey":"hop"},
+ {"net":"ff02::1/16","focus":[0,128],"goal":{"address":"ff02::2"},"journey":"ndp"},
+ {"net":"2001:db8:a:1::10/64","focus":[0,128],"journey":"pmtu"}]},
+{"id":"v6-large","steps":[
+ {"net":"2001:db8:a:1::10/64","focus":[0,64]},
+ {"net":"2001:db8:a:1::10/64","focus":[0,64],"journey":"pmtu"},
+ {"net":"2001:db8:b::80/64","focus":[0,64],"journey":"pmtu"}]},
+{"id":"v6-groups","steps":[
+ {"net":"ff02::1/16","focus":[0,16],"goal":{"address":"ff05::1"}},
+ {"net":"ff02::1:ff00:20/104","focus":[96,128],"journey":"ndp"},
+ {"net":"ff02::16/16","focus":[0,128]}]}
 ]

@@ -1,6 +1,6 @@
 """Everything drawn by hand: the address board, the ruler, the divided block, the meter and the icons."""
 from PySide6.QtCore import QEasingCurve, QPointF, QRectF, QSize, Qt, QVariantAnimation, Signal
-from PySide6.QtGui import QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
+from PySide6.QtGui import QColor, QIcon, QLinearGradient, QPainter, QPainterPath, QPen, QPixmap
 from PySide6.QtWidgets import QSizePolicy, QToolTip, QWidget
 
 from subnetz import theme
@@ -165,7 +165,6 @@ class Board(QWidget):
         p.setLayoutDirection(Qt.LeftToRight)
         p.setRenderHint(QPainter.Antialiasing)
         px, col = theme.px, theme.color
-        p.fillRect(self.rect(), col("frame"))
         left, gap, jack, _, n, _ = self.layout_()
         for g in range(4 if n == 8 else 8):
             x, top = left + g % 4 * (jack + gap), self.line(g // 4)
@@ -200,7 +199,8 @@ class Board(QWidget):
         p.setOpacity(.3 if dim else 1)
         short = px(15 if four else 9)
         h = short + (foot - top - short) * self.shown[i]
-        blade(p, QRectF(slot.x(), foot - h, slot.width(), h), col("f_net" if network else "f_host"), network, col("frame"))
+        lit = QColor(theme.mix(theme.current["f_net" if network else "f_host"], theme.current["rest_net" if network else "rest_host"], self.shown[i]))
+        blade(p, QRectF(slot.x(), foot - h, slot.width(), h), lit, network, col("slot"))
         p.setFont(theme.font(11 if four and w > px(20) else 9))
         p.setPen(col("f_ink") if on else col("f_muted"))
         worth = 1 << (7 - i % 8) if four else 1 << (3 - i % 4)
@@ -235,7 +235,7 @@ class Board(QWidget):
                 x, w, _ = self.cell(i)
                 on = bits >> (31 - i) & 1
                 p.setFont(theme.font(17, bool(on), True))
-                p.setPen(col("f_green") if on else col("f_muted"))
+                p.setPen(col("f_net") if on else col("f_muted"))
                 p.drawText(QRectF(x, y, w, px(24)), Qt.AlignCenter, str(on))
         y = self.line(0) + self.jack_height() + px(3)
         for o in range(4):
@@ -406,7 +406,7 @@ class Ruler(QWidget):
         four = v["family"] == 4
         ends = four and v["prefix"] < 31
         cap = px(14) if ends else 0
-        blade(p, QRectF(x0 + (cap + px(3) if cap else 0), y, x1 - x0 - (2 * cap + px(6) if cap else 0), h), col("host"), False, col("bench"))
+        blade(p, QRectF(x0 + (cap + px(3) if cap else 0), y, x1 - x0 - (2 * cap + px(6) if cap else 0), h), col("tint2"), False, col("tint"))
         for x in (x0, x1 - cap):
             if cap:
                 blade(p, QRectF(x, y, cap, h), col("brown"), True, None)
@@ -493,7 +493,7 @@ class Blocks(QWidget):
             r = min(px(6), box.width() / 3)
             path.addRoundedRect(box, r, r)
             taken = piece.get("name") is not None
-            p.fillPath(path, col("green") if taken else col("rule") if i == self.hover else col("plate"))
+            p.fillPath(path, col("host") if taken else col("pick") if i == self.hover else col("plate"))
             if not taken:
                 p.setPen(QPen(col("muted"), 1))
                 p.setBrush(Qt.NoBrush)
@@ -613,6 +613,18 @@ def icon(name):
         elif name == "lessons":
             bar(5, 8, 17, 32, one)
             bar(26, 8, 17, 32, two)
+        elif name == "journey":
+            p.setPen(QPen(two, 6, Qt.SolidLine, Qt.RoundCap))
+            p.drawLine(QPointF(12, 33), QPointF(36, 15))
+            p.setPen(Qt.NoPen)
+            for x, y, c in ((12, 34, one), (36, 14, one)):
+                p.setBrush(c)
+                p.drawEllipse(QPointF(x, y), 8.5, 8.5)
+        elif name == "routes":
+            p.setPen(QPen(two, 6, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            p.drawPolyline([QPointF(20, 24), QPointF(30, 37), QPointF(42, 37)])
+            p.setPen(QPen(one, 7, Qt.SolidLine, Qt.RoundCap, Qt.RoundJoin))
+            p.drawPolyline([QPointF(6, 24), QPointF(20, 24), QPointF(30, 11), QPointF(42, 11)])
         elif name == "divide":
             bar(5, 8, 38, 14, one)
             bar(5, 26, 17, 14, two)

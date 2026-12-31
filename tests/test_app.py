@@ -104,12 +104,12 @@ def test_switching_versions(w):
     seen = w.nets[6]
     w.set_family(6)
     assert w.entry.text() == seen and w.pages[0].family == 6
-    for i in range(5):
+    for i in range(7):
         w.open(i)
-        assert w.pages[i].family == 6 or i == 4
+        assert w.pages[i].family == 6 or i == 6
         assert not w.grab().isNull()
     w.set_family(4)
-    assert w.pages[4].family == 4 and w.page == 4
+    assert w.pages[6].family == 4 and w.page == 6
     w.open(0)
     assert w.entry.text() == "192.168.10.77/26"
     # typing the other version switches by itself and keeps the cursor in the field
@@ -169,12 +169,12 @@ def test_every_lesson_goal_can_be_reached(w, family):
                     break
             assert page.reached, f"{lesson['id']} step {k + 1}"
     assert all("✓" in page.list.item(r).text() for r in range(page.list.count()))
-    assert w.meter.values == [True] * 11
+    assert w.meter.values == [True] * 14
 
 
 def test_divide(w):
-    w.open(2)
-    page = w.pages[2]
+    w.open(4)
+    page = w.pages[4]
     page.cut(0)
     page.cut(1)
     assert [(p["start"] & 255, p["prefix"]) for p in page.pieces] == [(0, 25), (128, 26), (192, 26)]
@@ -198,8 +198,8 @@ def test_divide(w):
 
 def test_divide_v6(w):
     w.set_family(6)
-    w.open(2)
-    page = w.pages[2]
+    w.open(4)
+    page = w.pages[4]
     page.cut_equal(4)
     assert len(page.pieces) == 16 and w.board.text() == "2001:db8:a::/52"
     page.cut(15)
@@ -220,8 +220,8 @@ def test_divide_v6(w):
 @pytest.mark.parametrize("family", [4, 6])
 def test_practice_every_kind(w, family):
     w.set_family(family)
-    w.open(3)
-    page = w.pages[3]
+    w.open(5)
+    page = w.pages[5]
     for i in range(page.kind.count()):
         page.kind.setCurrentIndex(i)
         page.ask_new(5)
@@ -245,8 +245,8 @@ def test_concepts_and_popover(w):
     w.concept("mask")
     assert w.popover.isVisible() and "RFC 950" in w.popover.rfc.text()
     w.popover.open_page()
-    page = w.pages[4]
-    assert w.page == 4 and page.title.text() == w.concepts["mask"]["title"]
+    page = w.pages[6]
+    assert w.page == 6 and page.title.text() == w.concepts["mask"]["title"]
     page.search.setText("rfc 1918")
     assert page.list.count() >= 1
     page.search.setText("zzzz")
@@ -260,7 +260,7 @@ def test_rebuild_keeps_the_place(w, qtbot=None):
         w.theme, w.size_ = name, 1.22
         w.build()
         assert w.page == 1 and w.pages[1].at == (4, 2)
-        for i in range(5):
+        for i in range(7):
             w.open(i)
             assert not w.grab().isNull()
         w.open(1)
@@ -291,13 +291,38 @@ def contrast(a, b):
 @pytest.mark.parametrize("name", theme.THEMES)
 def test_text_is_readable(name):
     c = theme.THEMES[name]
-    for texts, backs in ((("ink", "muted", "bad", "green", "host", "net"), ("bench", "plate", "sheet")),
-                         (("f_ink", "f_muted", "f_net", "f_host", "f_green", "f_bad"), ("frame", "jack", "slot"))):
+    for texts, backs in ((("ink", "muted", "bad", "green", "host", "net", "brown"), ("bench", "plate", "sheet")),
+                         (("f_ink", "f_muted", "f_net", "f_host", "f_green", "f_bad"), ("frame", "frame2", "jack", "slot"))):
         for text in texts:
             for back in backs:
+                # the two wires are only drawn in the slot, never written
+                least = 3 if back == "slot" and text in ("f_net", "f_host") else 4.5
                 if (text, back) != ("f_bad", "jack"):
-                    assert contrast(c[text], c[back]) >= 4.5, (text, back, round(contrast(c[text], c[back]), 2))
-    assert contrast(c["on"], c["green"]) >= 4.5 and contrast(c["on"], c["host"]) >= 4.5
+                    assert contrast(c[text], c[back]) >= least, (text, back, round(contrast(c[text], c[back]), 2))
+    assert min(contrast(c["on"], c[k]) for k in ("green", "host", "net")) >= 4.5
+    theme.use(name, 1.0)
+    assert contrast(c["ink"], theme.current["pick"]) >= 7
+    theme.use(theme.DEFAULT, 1.0)
+
+
+@pytest.mark.parametrize("name", theme.THEMES)
+def test_wires_differ_without_red_and_green(name):
+    """Network and host colours stay apart for red-green colour blindness (Machado 2009, full strength)."""
+    blind = (((.367322, .860646, -.227968), (.280085, .672501, .047413), (-.011820, .042940, .968881)),
+             ((.152286, 1.052583, -.204868), (.114503, .786281, .099216), (-.003882, -.048116, 1.051998)))
+
+    def lab(h, m):
+        c = [x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in (int(h[i:i + 2], 16) / 255 for i in (1, 3, 5))]
+        r, g, b = (max(0, sum(k * x for k, x in zip(row, c))) for row in m)
+        l, m, s = ((x * r + y * g + z * b) ** (1 / 3) for x, y, z in
+                   ((.4122214708, .5363325363, .0514459929), (.2119034982, .6806995451, .1073969566), (.0883024619, .2817188376, .6299787005)))
+        return (.2104542553 * l + .793617785 * m - .0040720468 * s, 1.9779984951 * l - 2.428592205 * m + .4505937099 * s,
+                .0259040371 * l + .7827717662 * m - .808675766 * s)
+    c = theme.THEMES[name]
+    for a, b in (("f_net", "f_host"), ("net", "host")):
+        for m in blind:
+            apart = sum((x - y) ** 2 for x, y in zip(lab(c[a], m), lab(c[b], m))) ** .5
+            assert apart >= .10, (a, b, round(apart, 3))
 
 
 @pytest.fixture
@@ -336,7 +361,7 @@ def test_every_language_fits_and_works(one):
             assert b.sizeHint().width() <= b.width(), (lang, b.text(), b.sizeHint(), b.width())
         for family in (4, 6):
             w.set_family(family)
-            for i in range(5):
+            for i in range(7):
                 w.open(i)
                 QApplication.processEvents()
                 assert w.minimumSizeHint().width() <= 1080, (lang, family, i, w.minimumSizeHint())
@@ -345,11 +370,11 @@ def test_every_language_fits_and_works(one):
                         wide.append((lang, family, i, area.widget().minimumSizeHint().width() - area.viewport().width()))
                 assert not w.grab().isNull()
         w.set_family(4)
-        w.open(2)
-        w.pages[2].fit()
-        assert [p["name"] for p in w.pages[2].pieces if p.get("name")] == [x.rsplit(" ", 1)[0] for x in words["needs_sample"].split("\n")]
-        w.open(3)
-        page = w.pages[3]
+        w.open(4)
+        w.pages[4].fit()
+        assert [p["name"] for p in w.pages[4].pieces if p.get("name")] == [x.rsplit(" ", 1)[0] for x in words["needs_sample"].split("\n")]
+        w.open(5)
+        page = w.pages[5]
         page.ask_new(3)
         page.answer(page.ask("check", answer="", **page.query)["answer"])
         assert page.verdict.objectName() == "good"
@@ -362,3 +387,79 @@ def test_right_to_left_keeps_addresses_whole():
     assert "\u20662001:db8:a:1::/64\u2069" in strings.tr("how6_c", net="2001:db8:a:1::/64")
     assert strings.bare(strings.ltr("fe80::1/64")) == "fe80::1/64"
     strings.LANG = "en"
+
+
+@pytest.mark.parametrize("family", [4, 6])
+def test_journeys_can_be_followed(w, family):
+    w.set_family(family)
+    w.open(2)
+    page = w.pages[2]
+    assert page.choice.count() == 6
+    for name in [page.choice.itemData(i) for i in range(6)]:
+        w.open_journey(name)
+        for i in range(len(page.steps)):
+            assert page.at == i and page.title.text()
+            assert not w.grab().isNull()
+            if page.steps[i]["packet"]:
+                for key, _, box in list(page.packet.cells):
+                    click(page.packet, *box.center().toTuple())
+                    assert page.packet.current == key and page.field.text() and page.about.source
+            page.move_(1)
+        assert not page.next.isEnabled()
+    QTest.keyClick(page.packet, Qt.Key_Right)
+    # the place is kept when the page is built again
+    page.jump(2)
+    w.build()
+    assert w.pages[2].story["id"] == name and w.pages[2].at == 2
+
+
+def test_journey_plays_by_itself(w):
+    theme.motion = True
+    w.open(2)
+    page = w.pages[2]
+    page.start("arp")
+    page.go(1)
+    page.toggle()
+    assert page.scene.t < 1
+    QTest.qWait(2000)
+    assert page.scene.t == 1 and page.timer.isActive()
+    page.advance()
+    assert page.at == 2
+    w.open(0)
+    assert not page.playing and not page.timer.isActive()
+
+
+def test_lessons_lead_to_journeys(w):
+    w.open(1)
+    page = w.pages[1]
+    page.go(6, 2)
+    assert page.watch.isVisible()
+    page.watch.click()
+    assert w.page == 2 and w.pages[2].story["id"] == "web"
+
+
+@pytest.mark.parametrize("family, dest, best", [(4, "10.1.5.200", 4), (4, "8.8.8.8", 0), (6, "2001:db8:a:2::1", 2), (6, "3fff::1", 0)])
+def test_routes(w, family, dest, best):
+    w.set_family(family)
+    w.open(3)
+    page = w.pages[3]
+    page.dest.setText(dest)
+    page.show_choice()
+    assert page.view.best == best and not w.grab().isNull()
+    page.table.setPlainText("172.16.0.0/12 a" if family == 4 else "fd00::/8 a")
+    assert page.view.best is None and page.result.source
+    page.table.setPlainText("10.0.0.0/99")
+    assert "99" in page.result.source or family == 6
+    for _ in range(7):
+        page.another()
+
+
+def test_plan_can_be_saved(w, tmp_path):
+    w.open(4)
+    page = w.pages[4]
+    page.fit()
+    assert page.write_plan(str(tmp_path / "p.csv")) and page.write_plan(str(tmp_path / "p.pdf"))
+    text = (tmp_path / "p.csv").read_text(encoding="utf-8-sig")
+    assert "192.168.10.0/25" in text and len(text.splitlines()) == len(page.pieces) + 1
+    assert (tmp_path / "p.pdf").read_bytes().startswith(b"%PDF")
+    assert not page.write_plan(str(tmp_path / "none" / "p.pdf"))

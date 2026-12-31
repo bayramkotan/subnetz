@@ -5,8 +5,8 @@ import sys
 import urllib.request
 from importlib import resources
 
-from PySide6.QtCore import QLocale, QSettings, QSize, QStandardPaths, Qt, QThread, QTimer, Signal
-from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence, QPixmap
+from PySide6.QtCore import QLocale, QPoint, QSettings, QSize, QStandardPaths, Qt, QThread, QTimer, Signal
+from PySide6.QtGui import QAction, QActionGroup, QIcon, QKeySequence, QPixmap, QRegion
 from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog, QFileDialog, QFormLayout, QFrame, QGridLayout,
                                QCheckBox, QHBoxLayout, QLineEdit, QMainWindow, QMessageBox, QPushButton, QStackedWidget, QVBoxLayout,
                                QWidget)
@@ -14,12 +14,14 @@ from PySide6.QtWidgets import (QApplication, QButtonGroup, QComboBox, QDialog, Q
 from subnetz import __version__, strings, theme
 from subnetz.board import Board, Meter, icon
 from subnetz.engine import EngineError, ask, number_of
+from subnetz.journey import Journey, Routes
 from subnetz.pages import Concepts, Divide, Lessons, Practice, Workbench, copy
 from subnetz.strings import LANGUAGES, bare, ltr, rtl, tr
 from subnetz.widgets import LinkLabel, Popover, button, label, segments
 
 REPO = "https://github.com/bayramkotan/subnetz"
-PAGES = [("bench", Workbench), ("lessons", Lessons), ("divide", Divide), ("practice", Practice), ("concepts", Concepts)]
+PAGES = [("bench", Workbench), ("lessons", Lessons), ("journey", Journey), ("routes", Routes), ("divide", Divide), ("practice", Practice), ("concepts", Concepts)]
+BENCH, LESSONS, JOURNEY, ROUTES, DIVIDE, PRACTICE, CONCEPTS = range(7)
 SIZES = [.85, .92, 1.0, 1.1, 1.22, 1.35]
 
 
@@ -159,7 +161,7 @@ class Window(QMainWindow):
         self.nav.idClicked.connect(self.open)
         col.addStretch()
         self.progress = label(kind="frame", wrap=True)
-        self.meter = Meter(on_frame=True, width=15, height=26)
+        self.meter = Meter(on_frame=True, width=12, height=26)
         col.addWidget(self.progress)
         col.addSpacing(theme.px(6))
         col.addWidget(self.meter)
@@ -167,7 +169,7 @@ class Window(QMainWindow):
 
     def show_progress(self):
         """One contact for each lesson; it lights up when every step has been seen."""
-        page = self.pages[1]
+        page = self.pages[LESSONS]
         seen = page.seen()
         steps = [[f"{x['id']}.{k}" in seen for k in range(len(x["steps"]))] for x in page.lessons]
         self.progress.setText(tr("progress", n=sum(map(sum, steps)), all=sum(map(len, steps))))
@@ -204,7 +206,8 @@ class Window(QMainWindow):
         sub = m.addMenu(tr("theme"))
         group = QActionGroup(sub)
         for name in theme.THEMES:
-            group.addAction(add(sub, tr("t_" + name), lambda n=name: self.change(theme=n), check=name == self.theme))
+            a = add(sub, tr("t_" + name), lambda n=name: self.change(theme=n), check=name == self.theme)
+            group.addAction(a)
         sub = m.addMenu(tr("language"))
         group = QActionGroup(sub)
         for code, name in LANGUAGES.items():
@@ -255,7 +258,7 @@ class Window(QMainWindow):
         self.legend[1].concept = "host" if family == 4 else "interface-id"
         if not self.entry.hasFocus() or not self.entry.isModified():
             self.entry.setText(f"{info['address']}/{prefix}")
-        if self.page == 0:
+        if self.page == BENCH:
             self.nets[family] = f"{info['address']}/{prefix}"
             self.store.setValue(f"net{family}", self.nets[family])
             if family != self.family:
@@ -271,7 +274,7 @@ class Window(QMainWindow):
         self.store.setValue("family", family)
         self.switch.button(family).setChecked(True)
         self.refresh(self.page)
-        self.refresh(1)
+        self.refresh(LESSONS)
         self.show_progress()
         if not keep:
             self.open(self.page)
@@ -301,7 +304,7 @@ class Window(QMainWindow):
 
     def focus_entry(self):
         if not self.panel.isVisible():
-            self.open(0)
+            self.open(BENCH)
         self.entry.setFocus()
         self.entry.selectAll()
 
@@ -318,23 +321,27 @@ class Window(QMainWindow):
         self.entry.setModified(False)
         self.error.setText("")
         self.show_board(self.pages[i].board)
-        if i == 0:
+        if i == BENCH:
             self.show_net(self.nets[self.family], ["mask", "network"], None)
         self.pages[i].opened()
         self.show_progress()
 
     def step(self, d):
-        if self.page != 1:
-            self.open(1)
+        if self.page not in (LESSONS, JOURNEY):
+            self.open(LESSONS)
         else:
-            self.pages[1].move_(d)
+            self.pages[self.page].move_(d)
 
     def concept(self, key):
         self.popover.show_concept(key)
 
     def open_concept_page(self, key):
-        self.open(4)
-        self.pages[4].jump(key)
+        self.open(CONCEPTS)
+        self.pages[CONCEPTS].jump(key)
+
+    def open_journey(self, name):
+        self.open(JOURNEY)
+        self.pages[JOURNEY].start(name)
 
     # ---------------------------------------------------------------- settings
     def change(self, **what):
@@ -370,7 +377,8 @@ class Window(QMainWindow):
         lang.setCurrentIndex(lang.findData(self.lang))
         look = QComboBox()
         for name in theme.THEMES:
-            look.addItem(tr("t_" + name), name)
+            look.addItem(theme.swatch(name), tr("t_" + name), name)
+        look.setIconSize(QSize(theme.px(35), theme.px(21)))
         look.setCurrentIndex(look.findData(self.theme))
         size = QComboBox()
         for s in SIZES:
@@ -387,10 +395,10 @@ class Window(QMainWindow):
         def wipe():
             for key in ("seen", "lesson4", "lesson6"):
                 self.store.remove(key)
-            self.pages[1].at = (0, 0)
-            self.pages[1].fill_list()
+            self.pages[LESSONS].at = (0, 0)
+            self.pages[LESSONS].fill_list()
             self.results.clear()
-            self.pages[3].show_score()
+            self.pages[PRACTICE].show_score()
             self.show_progress()
             self.statusBar().showMessage(tr("cleared"), 4000)
         box.addWidget(button(tr("clear"), wipe))
@@ -421,7 +429,8 @@ class Window(QMainWindow):
         self.board.settle()
         image = QPixmap(self.board.size() * 2)
         image.setDevicePixelRatio(2)
-        self.board.render(image)
+        image.fill(theme.color("frame"))
+        self.board.render(image, QPoint(), QRegion(), QWidget.DrawChildren)
         return image.save(path)
 
     def shortcuts(self):

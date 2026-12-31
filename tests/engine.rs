@@ -154,6 +154,9 @@ fn languages_have_the_same_content() {
             assert_eq!(words, lesson["steps"].as_array().unwrap().len());
             for step in lesson["steps"].as_array().unwrap() {
                 assert_eq!(step["goal"].is_null(), step["goal_text"].is_null(), "{step}");
+                if let Some(j) = step["journey"].as_str() {
+                    assert!(ask(json!({"op": "journey", "name": j}))["steps"].is_array(), "{j}");
+                }
                 assert!(ask(json!({"op": "inspect", "net": step["net"]}))["error"].is_null());
                 for part in ["simple", "deep"] {
                     for link in step[part].as_str().unwrap().split("[[").skip(1) {
@@ -176,7 +179,7 @@ fn command_line() {
     assert_eq!(run("nonsense", "en").0, 2);
     assert!(run("split 10.0.0.0/24 --to /26 --json", "en").1.contains("10.0.0.192/26"));
     assert!(run("quiz --seed 7 --lang tr", "en").1.contains("--seed 7"));
-    assert_eq!(run("learn", "en").1.lines().count(), 22);
+    assert_eq!(run("learn", "en").1.lines().count(), 28);
     for (name, code) in [("de_DE.UTF-8", "de"), ("zh-CN", "zh"), ("Turkish_Türkiye.1254", "tr"), ("C.UTF-8", "en"), ("", "en"), ("xx", "en")] {
         assert_eq!(content::pick(name), code);
     }
@@ -255,4 +258,67 @@ fn v6_blocks() {
     let run = |s: &str, lang| subnetz::cli::run(&s.split(' ').map(String::from).collect::<Vec<_>>(), lang);
     assert!(run("::1", "tr").1.contains("Loopback"));
     assert!(run("eui64 00:1a:2b:3c:4d:5e", "en").1.contains("(00000010)"));
+}
+
+/// Every header must be one a real router would accept, and only a router may lower TTL or change addresses.
+#[test]
+fn journeys_are_real() {
+    use subnetz::journey::{checksum, fragments, V4, V6};
+    let hex = |f: &Value| u128::from_str_radix(f["hex"].as_str().unwrap(), 16).unwrap();
+    for lang in ["en", "tr", "de"] {
+        let concepts = content::section(lang, "concepts");
+        let linked = |t: &str| for link in t.split("[[").skip(1) {
+            assert!(concepts.get(link.split('|').next().unwrap()).is_some(), "{link}");
+        };
+        for name in V4.iter().chain(V6) {
+            let v = ask(json!({"op": "journey", "name": name, "lang": lang}));
+            let words = content::section(lang, "journeys")["stories"][name]["steps"].as_array().unwrap().len();
+            assert_eq!(v["steps"].as_array().unwrap().len(), words, "{name}");
+            linked(v["summary"].as_str().unwrap());
+            for (_, f) in v["fields"].as_object().unwrap() {
+                linked(f["text"].as_str().unwrap());
+            }
+            for s in v["steps"].as_array().unwrap() {
+                linked(s["simple"].as_str().unwrap());
+                linked(s["deep"].as_str().unwrap());
+                assert_eq!(s["packet"].is_null(), s["paths"].as_array().unwrap().is_empty());
+                for n in s["paths"].as_array().unwrap().iter().flat_map(|p| p.as_array().unwrap()) {
+                    assert!(v["nodes"].as_array().unwrap().iter().any(|x| &x["id"] == n));
+                }
+                let p = &s["packet"];
+                for part in ["ether", "ip", "arp", "ext"] {
+                    for f in p[part].as_array().into_iter().flatten() {
+                        assert!(v["fields"].get(f["key"].as_str().unwrap()).is_some(), "{f}");
+                        assert!(f["bits"].as_u64().unwrap() == 128 || hex(f) >> f["bits"].as_u64().unwrap() == 0, "{f}");
+                    }
+                }
+                let Some(ip) = p["ip"].as_array().filter(|i| !i.is_empty()) else { continue };
+                let bits: u64 = ip.iter().map(|f| f["bits"].as_u64().unwrap()).sum();
+                let size = p["size"].as_u64().unwrap();
+                if p["family"] == 4 {
+                    assert_eq!(bits, 160);
+                    let all: String = ip.iter().map(|f| format!("{:0w$b}", hex(f), w = f["bits"].as_u64().unwrap() as usize)).collect();
+                    let words: Vec<u16> = (0..10).map(|i| u16::from_str_radix(&all[16 * i..16 * i + 16], 2).unwrap()).collect();
+                    assert_eq!(checksum(&words), 0, "{name}");
+                    assert_eq!(size, words[1] as u64);
+                } else {
+                    assert_eq!(bits, 320);
+                    assert_eq!(size, 40 + hex(&ip[3]) as u64);
+                }
+                assert!(size <= 1500);
+                let far = s["paths"].as_array().unwrap().iter().any(|p| p.as_array().unwrap().contains(&json!("r2")));
+                assert!(v["mtu"].is_null() || !far || size <= 1400, "{name}");
+            }
+        }
+        assert_eq!(ask(json!({"op": "journey", "lang": lang}))["journeys"].as_array().unwrap().len(), 12);
+    }
+    assert_eq!(fragments(1480, 20, 1400), [(1376, 0, true), (104, 172, false)]);
+    assert_eq!(fragments(1460, 48, 1400), [(1352, 0, true), (108, 169, false)]);
+    let run = |s: &str| subnetz::cli::run(&s.split(' ').map(String::from).collect::<Vec<_>>(), "en");
+    assert!(run("journey web --deep").1.contains("203.0.113.7 > 198.51.100.80, TTL 63"));
+    assert!(!run("journey hop").1.contains("[["));
+    assert_eq!(run("journey").1.lines().count(), 12);
+    assert_eq!(run("journey nowhere").0, 1);
+    // the address sums of real hardware groups
+    assert!(run("journey ndp").1.contains("33:33:ff:00:00:20"));
 }

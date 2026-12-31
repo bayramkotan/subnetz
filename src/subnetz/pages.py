@@ -1,9 +1,11 @@
-"""The five pages under the board."""
+"""The pages of the window, all but the two in journey.py."""
+import csv
+import html
 import random
 
 from PySide6.QtCore import Qt
-from PySide6.QtGui import QGuiApplication
-from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLineEdit,
+from PySide6.QtGui import QGuiApplication, QPageSize, QPdfWriter, QTextDocument
+from PySide6.QtWidgets import (QAbstractItemView, QComboBox, QFileDialog, QFrame, QGridLayout, QHBoxLayout, QHeaderView, QLineEdit,
                                QListWidget, QListWidgetItem, QPlainTextEdit, QSizePolicy, QTableWidget, QTableWidgetItem,
                                QVBoxLayout, QWidget)
 
@@ -203,6 +205,8 @@ class Lessons(Page):
         nav.addWidget(self.next)
         nav.addSpacing(12)
         nav.addWidget(button(tr("reset_board"), self.set_board))
+        self.watch = button(tr("watch"), lambda: window.open_journey(self.step["journey"]))
+        nav.addWidget(self.watch)
         nav.addStretch()
         for w in (self.title, self.simple, self.deep, self.goal):
             w.setMaximumWidth(theme.px(740))
@@ -257,6 +261,7 @@ class Lessons(Page):
         self.deep.setVisible(self.w.deep)
         self.goal.setVisible("goal" in s)
         self.goal_text.setText(s.get("goal_text", ""))
+        self.watch.setVisible("journey" in s)
         self.reached = False
         self.back.setEnabled((lesson, step) != (0, 0))
         last = step == len(steps) - 1
@@ -317,7 +322,10 @@ class Divide(Page):
         self.note = label(tr("divide_hint"), "muted", wrap=True)
         top.addStretch()
         box.addLayout(top)
-        box.addWidget(self.note)
+        second = QHBoxLayout()
+        second.addWidget(self.note, 1)
+        second.addWidget(button(tr("export"), self.export))
+        box.addLayout(second)
         self.blocks = Blocks(self.family)
         self.blocks.cut.connect(self.cut)
         self.blocks.join.connect(self.join)
@@ -431,6 +439,40 @@ class Divide(Page):
                 self.table.setItem(r, c, item)
         self.table.setCurrentCell(self.current, 0)
         self.table.blockSignals(False)
+
+    def export(self):
+        path, _ = QFileDialog.getSaveFileName(self, tr("export").rstrip("…"), "subnetz-plan.pdf", tr("saved_as"))
+        if path:
+            ok = self.write_plan(path)
+            self.say(ltr(tr("saved" if ok else "save_failed", x=path)), not ok)
+
+    def write_plan(self, path):
+        """The table as it is on the page: CSV for a spreadsheet, anything else as PDF."""
+        heads = [self.table.horizontalHeaderItem(c).text() for c in range(self.table.columnCount())]
+        rows = [[bare(self.table.item(r, c).text()) for c in range(len(heads))] for r in range(self.table.rowCount())]
+        try:
+            if path.lower().endswith(".csv"):
+                with open(path, "w", newline="", encoding="utf-8-sig") as f:       # the mark tells Excel that this is UTF-8
+                    csv.writer(f).writerows([heads, *rows])
+                return True
+            with open(path, "ab"):       # QPdfWriter does not say when a place cannot be written
+                pass
+        except OSError:
+            return False
+        cell = '<td style="border-bottom:1px solid #bbb;padding:4px 10px 4px 2px" nowrap>'
+        lines = "".join("<tr>" + "".join(f"{cell}{html.escape(x)}</td>" for x in row) + "</tr>" for row in rows)
+        top = "".join(f'<th align="left" style="padding:4px 10px 4px 2px">{html.escape(x)}</th>' for x in heads)
+        doc = QTextDocument()
+        font = theme.font(12)
+        font.setPointSizeF(9.5)       # paper has no pixels
+        doc.setDefaultFont(font)
+        doc.setHtml(f'<body style="color:#000"><h2>{html.escape(self.block.text())}</h2><table cellspacing="0"><thead><tr>{top}</tr></thead>'
+                    f"{lines}</table></body>")
+        writer = QPdfWriter(path)
+        writer.setPageSize(QPageSize(QPageSize.A4))
+        writer.setTitle(f"subnetz {self.block.text()}")
+        doc.print_(writer)
+        return True
 
     def pick(self, i):
         self.current = min(i, len(self.pieces) - 1)

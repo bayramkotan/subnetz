@@ -128,12 +128,34 @@ TEXTS = {
     "ins_npm": ("Command line, Node and browser library", "Komut satırı, Node ve tarayıcı kitaplığı"),
     "ins_cargo": ("Command line and Rust library", "Komut satırı ve Rust kitaplığı"),
     "portable": ("Portable builds for Windows, macOS and Linux", "Windows, macOS ve Linux için kurulumsuz sürümler"),
-    "keys": ("Ctrl+1 … Ctrl+5\tPages\nCtrl+I\tSwitch IPv4 / IPv6\nCtrl+L\tType an address\nAlt+Right, Alt+Left\tNext and previous step\n"
+    "keys": ("Ctrl+1 … Ctrl+7\tPages\nCtrl+I\tSwitch IPv4 / IPv6\nCtrl+L\tType an address\nAlt+Right, Alt+Left\tNext and previous step\n"
              "Left, Right\tMove along the bits (board selected)\nSpace\tTurn the selected bit over\n"
              "+ and −\tMove the border\nCtrl+D\tIn-depth explanations\nCtrl++, Ctrl+−, Ctrl+0\tText size",
-             "Ctrl+1 … Ctrl+5\tSayfalar\nCtrl+I\tIPv4 / IPv6 değiştir\nCtrl+L\tAdres yaz\nAlt+Sağ, Alt+Sol\tSonraki ve önceki adım\n"
+             "Ctrl+1 … Ctrl+7\tSayfalar\nCtrl+I\tIPv4 / IPv6 değiştir\nCtrl+L\tAdres yaz\nAlt+Sağ, Alt+Sol\tSonraki ve önceki adım\n"
              "Sol, Sağ\tBitler arasında gez (tahta seçiliyken)\nBoşluk\tSeçili biti çevir\n"
              "+ ve −\tSınırı kaydır\nCtrl+D\tDerin açıklamalar\nCtrl++, Ctrl+−, Ctrl+0\tYazı boyu"),
+    "journey": ("Journey", "Yolculuk"),
+    "routes": ("Routes", "Rotalar"),
+    "play": ("Play", "Oynat"),
+    "pause": ("Pause", "Durdur"),
+    "again": ("From the start", "Baştan"),
+    "header_hint": ("Press a field to see what it does.", "Ne işe yaradığını görmek için bir alana bas."),
+    "changed": ("Changed at this step", "Bu adımda değişti"),
+    "watch": ("Watch it as a journey", "Yolculuk olarak izle"),
+    "t_neigh4": ("ARP table", "ARP tablosu"),
+    "t_neigh6": ("Neighbour table", "Komşu tablosu"),
+    "t_nat": ("NAT table", "NAT tablosu"),
+    "t_config": ("Known now", "Artık bilinen"),
+    "r_dest": ("Destination", "Hedef"),
+    "r_table": ("Routing table", "Yönlendirme tablosu"),
+    "r_hint": ("One route per line: network, then next hop", "Her satıra bir rota: ağ, sonra sonraki durak"),
+    "r_best": ("Route {net} wins: /{p} is the longest match. Next hop: {via}", "{net} rotası kazandı: en uzun eşleşme /{p}. Sonraki durak: {via}"),
+    "r_none": ("No route fits. The packet is dropped.", "Hiçbir rota uymuyor. Paket atılır."),
+    "r_hit": ("all {n} bits fit", "{n} bitin hepsi uyuyor"),
+    "r_miss": ("bit {i} is different", "{i}. bit farklı"),
+    "r_another": ("Another destination", "Başka bir hedef"),
+    "export": ("Save the plan…", "Planı kaydet…"),
+    "saved_as": ("PDF document (*.pdf);;CSV table (*.csv)", "PDF belgesi (*.pdf);;CSV tablosu (*.csv)"),
     "untranslated": ("The lesson and concept texts are not translated yet and are shown in English.",
                      "Ders ve kavram metinleri henüz çevrilmedi, İngilizce gösteriliyor."),
     "t_kilim": ("Kilim", "Kilim"), "t_amber": ("Amber", "Kehribar"), "t_pomegranate": ("Pomegranate", "Nar"),

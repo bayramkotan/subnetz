@@ -26,6 +26,7 @@ pub fn dispatch(req: &Value) -> Value {
         "check" => crate::quiz::check(req, lang),
         "lessons" => Ok(content::lessons(lang)),
         "concepts" => Ok(content::section(lang, "concepts").clone()),
+        "journey" => crate::journey::journey(get(req, "name"), lang),
         "version" => Ok(json!({"version": crate::VERSION})),
         "cli" => {
             let args: Vec<String> = req["args"].as_array().into_iter().flatten()
@@ -188,19 +189,20 @@ fn route(req: &Value) -> Result<Value> {
     let mut rows = vec![];
     let mut best: Option<(usize, u8)> = None;
     for (i, r) in req["routes"].as_array().into_iter().flatten().enumerate() {
-        let (hit, prefix, cidr) = if six {
+        let (hit, prefix, cidr, common) = if six {
             let n = ip6::parse_net(need6(get(r, "net"))?, 128)?;
-            (n.contains(addr6), n.prefix, n.cidr())
+            (n.contains(addr6), n.prefix, n.cidr(), (n.addr ^ addr6).leading_zeros())
         } else {
             let n = parse_net(get(r, "net"), 32)?;
-            (n.contains(addr), n.prefix, n.cidr())
+            (n.contains(addr), n.prefix, n.cidr(), (n.addr ^ addr).leading_zeros())
         };
         if hit && best.is_none_or(|b| prefix > b.1) {
             best = Some((i, prefix));
         }
-        rows.push(json!({"net": cidr, "via": r["via"], "matches": hit}));
+        // how many bits from the left are the same, no matter how long the prefix is
+        rows.push(json!({"net": cidr, "prefix": prefix, "common": common, "via": r["via"], "matches": hit}));
     }
-    Ok(json!({"routes": rows, "best": best.map(|b| b.0)}))
+    Ok(json!({"family": if six { 6 } else { 4 }, "routes": rows, "best": best.map(|b| b.0)}))
 }
 
 // -------------------------------------------------------------------- IPv6

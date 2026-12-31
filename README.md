@@ -24,12 +24,17 @@ Portable builds for Windows, macOS and Linux are attached to every
 ## What is inside
 
 - **Workbench**: every fact about an address, where it sits in its block, and how the network was found, step by step.
-- **Lessons**: 22 lessons in 80 steps. IPv4 goes from a single bit to longest prefix match; IPv6 from spelling an
-  address to SLAAC, Neighbour Discovery, NAT64 and security. Each step has a simple and an in-depth explanation, and
+- **Lessons**: 28 lessons in 98 steps. IPv4 goes from a single bit to fragments and ARP spoofing; IPv6 from spelling an
+  address to SLAAC, Neighbour Discovery, path MTU, multicast and security. Each step has a simple and an in-depth explanation, and
   many have a small task on the board.
-- **Divide**: cut a network in half with a click, into equal parts, or by host count (VLSM), and join the halves again.
+- **Journey**: follow a packet through a small network, step by step. Twelve journeys in 75 steps: DHCP and SLAAC, ARP and
+  Neighbour Discovery, the way to the internet with and without NAT, traceroute, packets that are too large, ARP spoofing
+  and forged router advertisements. Every frame and header is shown bit by bit, with real checksums; what a router
+  changed is marked, and each field explains itself when pressed.
+- **Routes**: write a routing table, choose a destination and see bit by bit which route wins.
+- **Divide**: cut a network in half with a click, into equal parts, or by host count (VLSM), and join the halves again. Save the plan as PDF or CSV.
 - **Practice**: 21 kinds of questions without end, three levels, and a worked solution for every answer.
-- **Concepts**: 72 concepts from ARP to 464XLAT, each with its RFC. Every underlined term opens its card.
+- **Concepts**: 82 concepts from ARP to 464XLAT, each with its RFC. Every underlined term opens its card.
 
 Twelve themes, six of them warm, adjustable text size, full keyboard use. Nothing is sent anywhere; the app goes
 online only when you ask it to check for updates.
@@ -42,9 +47,13 @@ Twenty interface languages: Azerbaijani, Indonesian, German, English, Spanish, F
 Romanian, Turkish, Russian, Ukrainian, Arabic, Urdu, Persian, Chinese, Japanese and Korean. Arabic, Urdu and Persian run
 from right to left, while addresses and formulas keep their order.
 
-Menus, pages, address facts, practice questions with their solutions and error messages are in all twenty. Lessons and
-concept cards are in English and Turkish so far; the other languages show them in English. Corrections are welcome: the
+Menus, pages, address facts, practice questions with their solutions and error messages are in all twenty. Lessons,
+journeys and concept cards are in English and Turkish so far; the other languages show them in English. Corrections are welcome: the
 texts are in `src/subnetz/i18n/` and `content/`.
+
+![A journey](https://raw.githubusercontent.com/bayramkotan/subnetz/main/docs/journey.png)
+
+![Routes](https://raw.githubusercontent.com/bayramkotan/subnetz/main/docs/routes.png)
 
 ![A lesson](https://raw.githubusercontent.com/bayramkotan/subnetz/main/docs/lesson.png)
 
@@ -59,6 +68,7 @@ subnetz vlsm 10.0.0.0/24 office=100 lab=50 link=2
 subnetz sum 10.1.4.0/24 10.1.5.0/24
 subnetz same 10.0.0.5/24 10.0.1.5
 subnetz route 10.1.5.20 0.0.0.0/0 10.1.0.0/16 10.1.5.0/24
+subnetz journey web
 subnetz learn mask
 subnetz explain cidr
 subnetz 2001:db8:a:1::25/64
@@ -89,13 +99,13 @@ ask("inspect", net="192.168.10.77/26")["network"]
 
 IPv6 numbers do not fit into JavaScript numbers, so sizes come as decimal text and addresses as 32 hexadecimal digits.
 
-Operations: `inspect`, `split`, `vlsm`, `summarize`, `same`, `route`, `eui64`, `quiz`, `check`, `lessons`, `concepts`, `cli`.
+Operations: `inspect`, `split`, `vlsm`, `summarize`, `same`, `route`, `journey`, `eui64`, `quiz`, `check`, `lessons`, `concepts`, `cli`.
 
 ## Türkçe
 
-subnetz, IPv4 ve IPv6 adreslerini bitleri kendin oynatarak öğreten bir masaüstü uygulamasıdır. 22 ders,
-sınırsız alıştırma, ağ bölme ve VLSM tezgâhı, 72 kavram içerir. Arayüz 20 dildedir;
-dersler ve kavramlar şimdilik Türkçe ve İngilizcedir. 12 tema vardır, altısı sıcak renklidir.
+subnetz, IPv4 ve IPv6 adreslerini bitleri kendin oynatarak öğreten bir masaüstü uygulamasıdır. 28 ders,
+12 paket yolculuğu, rota tablosu, sınırsız alıştırma, ağ bölme ve VLSM tezgâhı, 82 kavram içerir. Arayüz 20 dildedir;
+dersler, yolculuklar ve kavramlar şimdilik Türkçe ve İngilizcedir. 12 tema vardır, altısı sıcak renklidir.
 
 ## Development
 

@@ -12,6 +12,7 @@ pub mod cli;
 pub mod content;
 pub mod ip4;
 pub mod ip6;
+pub mod journey;
 mod ops;
 mod quiz;
 
